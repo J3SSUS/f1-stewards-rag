@@ -1,0 +1,363 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1720 1110" width="1720" height="1110">
+  <title>F1 Stewards RAG — Technical Architecture</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#344054"/>
+    </marker>
+    <style>
+      text { font-family: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #344054; }
+      .title { font-size: 24px; font-weight: 700; fill: #101828; }
+      .subtitle { font-size: 13px; fill: #667085; }
+      .zone { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; }
+      .zoneR { font-size: 11px; fill: #667085; }
+      .bt { font-size: 13.5px; font-weight: 700; fill: #101828; }
+      .bd { font-size: 11.5px; }
+      .sm { font-size: 10.5px; fill: #475467; }
+      .gr { font-size: 11px; font-style: italic; fill: #667085; }
+      .b { font-weight: 700; fill: #101828; }
+      .mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; fill: #101828; }
+      .num { font-size: 11px; font-weight: 700; fill: #ffffff; }
+      .ln { stroke: #344054; stroke-width: 1.4; fill: none; }
+      .dl { stroke: #344054; stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; }
+      .card { fill: #ffffff; stroke-width: 1.2; }
+    </style>
+  </defs>
+
+  <rect width="1720" height="1110" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="30" y="44" class="title">F1 Stewards RAG — Technical Architecture</text>
+  <text x="30" y="70" class="subtitle">Agentic RAG over versioned FIA regulations and stewards' decisions · Supabase (Postgres + pgvector) · FastAPI · MLflow · GitHub Actions</text>
+
+  <!-- ============ ZONE 1: EXTERNAL SOURCES ============ -->
+  <rect x="30" y="100" width="220" height="660" rx="10" fill="#F4F5F7" stroke="#98A2B3" stroke-width="1.2"/>
+  <text x="44" y="124" class="zone" fill="#475467">EXTERNAL SOURCES</text>
+
+  <rect x="42" y="146" width="196" height="264" rx="8" class="card" stroke="#98A2B3"/>
+  <text x="56" y="168" class="bt">FIA · fia.com</text>
+  <text x="56" y="185" class="gr">public PDFs, digital text</text>
+  <text x="56" y="210" class="bd b">Event documents</text>
+  <text x="56" y="226" class="bd">per Grand Prix, numbered</text>
+  <text x="56" y="242" class="bd">decisions · summons</text>
+  <text x="56" y="258" class="bd">right of review · appeals</text>
+  <text x="56" y="284" class="bd b">F1 Regulations</text>
+  <text x="56" y="300" class="bd">by season and issue</text>
+  <text x="56" y="316" class="bd">A General · B Sporting</text>
+  <text x="56" y="342" class="bd b">Int. Sporting Code</text>
+  <text x="56" y="358" class="bd">Appendix L (driving conduct)</text>
+  <text x="56" y="384" class="bd b">Stewards' guidelines</text>
+  <text x="56" y="400" class="bd">driving standards, 2025+</text>
+
+  <rect x="42" y="440" width="196" height="96" rx="8" class="card" stroke="#98A2B3"/>
+  <text x="56" y="462" class="bt">FastF1 API</text>
+  <text x="56" y="482" class="bd">calendar · sessions · results</text>
+  <text x="56" y="498" class="bd">anchors every document</text>
+  <text x="56" y="514" class="bd">to an event</text>
+
+  <!-- ============ ZONE 2: INGESTION ============ -->
+  <rect x="280" y="100" width="340" height="660" rx="10" fill="#EEF3FB" stroke="#2F5D9E" stroke-width="1.2"/>
+  <text x="294" y="124" class="zone" fill="#2F5D9E">INGESTION PIPELINE</text>
+  <text x="606" y="124" class="zoneR" text-anchor="end">one pipeline · two modes</text>
+
+  <rect x="296" y="146" width="148" height="80" rx="8" class="card" stroke="#2F5D9E"/>
+  <text x="310" y="168" class="bt">Backfill</text>
+  <text x="310" y="186" class="bd">local CLI</text>
+  <text x="310" y="202" class="bd">2022 → today</text>
+  <text x="310" y="218" class="bd">resumable by event</text>
+
+  <rect x="456" y="146" width="148" height="80" rx="8" class="card" stroke="#2F5D9E"/>
+  <text x="470" y="168" class="bt">Incremental</text>
+  <text x="470" y="186" class="bd">GitHub Actions</text>
+  <text x="470" y="202" class="bd">30-day window</text>
+  <text x="470" y="218" class="bd">manual dispatch only</text>
+
+  <path d="M370 226 L432 262" class="ln" marker-end="url(#a)"/>
+  <path d="M530 226 L468 262" class="ln" marker-end="url(#a)"/>
+
+  <!-- stages -->
+  <rect x="296" y="266" width="308" height="72" rx="8" class="card" stroke="#2F5D9E"/>
+  <circle cx="316" cy="302" r="11" fill="#2F5D9E"/><text x="316" y="306" class="num" text-anchor="middle">1</text>
+  <text x="336" y="292" class="bt">Crawler</text>
+  <text x="336" y="310" class="bd">new or changed: URL + sha256</text>
+  <text x="336" y="326" class="bd">rate-limited · truststore · raw PDF cache</text>
+
+  <path d="M450 338 V354" class="ln" marker-end="url(#a)"/>
+  <rect x="296" y="358" width="308" height="72" rx="8" class="card" stroke="#2F5D9E"/>
+  <circle cx="316" cy="394" r="11" fill="#2F5D9E"/><text x="316" y="398" class="num" text-anchor="middle">2</text>
+  <text x="336" y="384" class="bt">Parsers by document kind</text>
+  <text x="336" y="402" class="bd">decision template fields</text>
+  <text x="336" y="418" class="bd">regulation article tree (B1 → B1.6.2a)</text>
+
+  <path d="M450 430 V446" class="ln" marker-end="url(#a)"/>
+  <rect x="296" y="450" width="308" height="72" rx="8" class="card" stroke="#2F5D9E"/>
+  <circle cx="316" cy="486" r="11" fill="#2F5D9E"/><text x="316" y="490" class="num" text-anchor="middle">3</text>
+  <text x="336" y="476" class="bt">Normaliser</text>
+  <text x="336" y="494" class="bd">penalty type and value</text>
+  <text x="336" y="510" class="bd">citations as code + ref · linked docs</text>
+
+  <path d="M450 522 V538" class="ln" marker-end="url(#a)"/>
+  <rect x="296" y="542" width="308" height="72" rx="8" class="card" stroke="#2F5D9E"/>
+  <circle cx="316" cy="578" r="11" fill="#2F5D9E"/><text x="316" y="582" class="num" text-anchor="middle">4</text>
+  <text x="336" y="568" class="bt">Linker</text>
+  <text x="336" y="586" class="bd">article version in force · crosswalk</text>
+  <text x="336" y="602" class="bd">outcome_status from review / appeal</text>
+
+  <path d="M450 614 V630" class="ln" marker-end="url(#a)"/>
+  <rect x="296" y="634" width="308" height="72" rx="8" class="card" stroke="#2F5D9E"/>
+  <circle cx="316" cy="670" r="11" fill="#2F5D9E"/><text x="316" y="674" class="num" text-anchor="middle">5</text>
+  <text x="336" y="660" class="bt">Chunker &amp; embedder</text>
+  <text x="336" y="678" class="bd">one chunk per article / per decision</text>
+  <text x="336" y="694" class="bd">context header · English vectors</text>
+
+  <text x="450" y="738" class="gr" text-anchor="middle">idempotent · one transaction per document</text>
+
+  <!-- sources -> ingestion -->
+  <path d="M238 302 H292" class="ln" marker-end="url(#a)"/>
+  <rect x="252" y="285" width="26" height="13" rx="3" fill="#ffffff"/>
+  <text x="265" y="295" class="sm" text-anchor="middle">PDF</text>
+  <path d="M238 488 H266 V578 H292" class="ln" marker-end="url(#a)"/>
+
+  <!-- ============ ZONE 3: DATA PLATFORM ============ -->
+  <rect x="650" y="100" width="340" height="660" rx="10" fill="#EDF6F1" stroke="#2E7D57" stroke-width="1.2"/>
+  <text x="664" y="124" class="zone" fill="#2E7D57">DATA PLATFORM</text>
+  <text x="976" y="124" class="zoneR" text-anchor="end">Supabase · dedicated project</text>
+
+  <rect x="666" y="146" width="308" height="444" rx="8" class="card" stroke="#2E7D57"/>
+  <text x="682" y="168" class="bt">Postgres · relational model</text>
+  <text x="682" y="196" class="mono">events</text>
+  <text x="682" y="211" class="sm">FastF1 calendar</text>
+  <text x="682" y="234" class="mono">source_documents</text>
+  <text x="682" y="249" class="sm">URL, sha256, kind, superseded_by</text>
+  <text x="682" y="272" class="mono">regulation_issues</text>
+  <text x="682" y="287" class="sm">code, season, issue, effective_from / to</text>
+  <text x="682" y="310" class="mono">articles</text>
+  <text x="682" y="325" class="sm">new row only when the text changes</text>
+  <text x="682" y="348" class="mono">article_crosswalk</text>
+  <text x="682" y="363" class="sm">old ↔ 2026 numbering, validated by hand</text>
+  <text x="682" y="386" class="mono">decisions</text>
+  <text x="682" y="401" class="sm">template fields, penalty, outcome_status</text>
+  <text x="682" y="424" class="mono">decision_citations</text>
+  <text x="682" y="439" class="sm">applied articles, resolved to version in force</text>
+  <text x="682" y="462" class="mono">document_links</text>
+  <text x="682" y="477" class="sm">summons · decides · reviews · appeals</text>
+  <text x="682" y="500" class="mono">feedback</text>
+  <text x="682" y="515" class="sm">user ratings → curated evaluation set</text>
+  <text x="682" y="538" class="mono">ingestion_runs</text>
+  <text x="682" y="553" class="sm">mode, window, new / changed / failed docs</text>
+
+  <rect x="666" y="610" width="308" height="112" rx="8" class="card" stroke="#2E7D57"/>
+  <text x="682" y="632" class="bt">Retrieval index · <tspan class="mono">chunks</tspan></text>
+  <text x="682" y="652" class="bd">pgvector · HNSW (cosine)</text>
+  <text x="682" y="668" class="bd">tsvector · full-text for exact terms</text>
+  <text x="682" y="684" class="bd">embedding_model per row (safe re-index)</text>
+  <text x="682" y="700" class="bd">filters: code · season · issue · event</text>
+
+  <text x="820" y="744" class="sm" text-anchor="middle">RLS · API as rag_reader · no service key in the API</text>
+
+  <!-- ingestion -> data -->
+  <path d="M604 578 H662" class="ln" marker-end="url(#a)"/>
+  <rect x="613" y="561" width="40" height="13" rx="3" fill="#ffffff"/>
+  <text x="633" y="571" class="sm" text-anchor="middle">upsert</text>
+  <path d="M604 670 H662" class="ln" marker-end="url(#a)"/>
+  <rect x="611" y="653" width="44" height="13" rx="3" fill="#ffffff"/>
+  <text x="633" y="663" class="sm" text-anchor="middle">vectors</text>
+
+  <!-- ============ ZONE 4: QUERY SERVICE ============ -->
+  <rect x="1020" y="100" width="440" height="660" rx="10" fill="#F3EFFA" stroke="#5B3E96" stroke-width="1.2"/>
+  <text x="1034" y="124" class="zone" fill="#5B3E96">QUERY SERVICE</text>
+  <text x="1446" y="124" class="zoneR" text-anchor="end">FastAPI</text>
+
+  <rect x="1036" y="146" width="408" height="70" rx="8" class="card" stroke="#5B3E96"/>
+  <text x="1052" y="170" class="bt">API</text>
+  <text x="1052" y="190" class="bd">POST /ask (question + last turns) · /feedback · /health</text>
+  <text x="1052" y="206" class="bd">query rewriter → standalone question · LLM switch</text>
+
+  <path d="M1240 216 V232" class="ln" marker-end="url(#a)"/>
+
+  <rect x="1036" y="236" width="408" height="210" rx="8" class="card" stroke="#5B3E96"/>
+  <text x="1052" y="258" class="bt">Agent loop</text>
+  <text x="1052" y="275" class="gr">LangGraph state graph · tool calling · traced per node</text>
+
+  <rect x="1050" y="292" width="84" height="44" rx="22" fill="#F3EFFA" stroke="#5B3E96"/>
+  <text x="1092" y="310" class="bd b" text-anchor="middle">Plan</text>
+  <text x="1092" y="325" class="sm" text-anchor="middle">next step</text>
+  <rect x="1150" y="292" width="84" height="44" rx="22" fill="#F3EFFA" stroke="#5B3E96"/>
+  <text x="1192" y="310" class="bd b" text-anchor="middle">Call</text>
+  <text x="1192" y="325" class="sm" text-anchor="middle">a tool</text>
+  <rect x="1250" y="292" width="84" height="44" rx="22" fill="#F3EFFA" stroke="#5B3E96"/>
+  <text x="1292" y="310" class="bd b" text-anchor="middle">Update</text>
+  <text x="1292" y="325" class="sm" text-anchor="middle">evidence</text>
+  <rect x="1350" y="292" width="84" height="44" rx="22" fill="#F3EFFA" stroke="#5B3E96"/>
+  <text x="1392" y="310" class="bd b" text-anchor="middle">Evidence</text>
+  <text x="1392" y="325" class="sm" text-anchor="middle">check</text>
+  <path d="M1134 314 H1146" class="ln" marker-end="url(#a)"/>
+  <path d="M1234 314 H1246" class="ln" marker-end="url(#a)"/>
+  <path d="M1334 314 H1346" class="ln" marker-end="url(#a)"/>
+  <path d="M1392 336 V358 H1092 V340" class="ln" marker-end="url(#a)"/>
+  <text x="1242" y="374" class="sm" text-anchor="middle">claim without evidence → next hop</text>
+
+  <text x="1052" y="404" class="bd"><tspan class="b">Stop</tspan> when every claim has supporting evidence</text>
+  <text x="1052" y="422" class="bd"><tspan class="b">Limit</tspan> max_steps · token budget → refusal stating what was found</text>
+
+  <!-- tools -->
+  <path d="M1167 450 V466" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="1176" y="462" class="sm">calls / results</text>
+
+  <rect x="1036" y="470" width="262" height="264" rx="8" class="card" stroke="#5B3E96"/>
+  <text x="1052" y="492" class="bt">Tools</text>
+  <text x="1052" y="516" class="mono">search_articles</text>
+  <text x="1052" y="531" class="sm">LangChain: vector + FTS → RRF → reranker</text>
+  <text x="1052" y="546" class="sm">filtered to the version in force</text>
+  <text x="1052" y="570" class="mono">query_decisions</text>
+  <text x="1052" y="585" class="sm">SQL as rag_reader · views only</text>
+  <text x="1052" y="609" class="mono">find_precedents</text>
+  <text x="1052" y="624" class="sm">semantic search over Fact + Reason</text>
+  <text x="1052" y="648" class="mono">get_article_versions</text>
+  <text x="1052" y="663" class="sm">exact fetch of versions + text diff</text>
+  <text x="1052" y="687" class="mono">get_crosswalk</text>
+  <text x="1052" y="702" class="sm">validated old ↔ 2026 article refs</text>
+
+  <!-- generation -->
+  <path d="M1379 446 V466" class="ln" marker-end="url(#a)"/>
+  <text x="1387" y="462" class="sm">stop</text>
+  <rect x="1314" y="470" width="130" height="120" rx="8" class="card" stroke="#5B3E96"/>
+  <text x="1379" y="494" class="bt" text-anchor="middle">Generator</text>
+  <text x="1379" y="516" class="bd" text-anchor="middle">cited answer</text>
+  <text x="1379" y="532" class="bd" text-anchor="middle">or refusal</text>
+  <text x="1379" y="556" class="sm" text-anchor="middle">English only,</text>
+  <text x="1379" y="570" class="sm" text-anchor="middle">always cited</text>
+
+  <path d="M1379 590 V610" class="ln" marker-end="url(#a)"/>
+  <rect x="1314" y="614" width="130" height="120" rx="8" class="card" stroke="#5B3E96"/>
+  <text x="1379" y="638" class="bt" text-anchor="middle">Citation</text>
+  <text x="1379" y="655" class="bt" text-anchor="middle">verifier</text>
+  <text x="1379" y="677" class="sm" text-anchor="middle">every cite in context</text>
+  <text x="1379" y="692" class="sm" text-anchor="middle">quotes match source</text>
+  <text x="1379" y="716" class="sm" text-anchor="middle">→ /ask response</text>
+
+  <!-- tools -> data -->
+  <path d="M1036 578 H978" class="ln" marker-end="url(#a)"/>
+  <rect x="993" y="561" width="28" height="13" rx="3" fill="#ffffff"/>
+  <text x="1007" y="571" class="sm" text-anchor="middle">SQL</text>
+  <path d="M1036 668 H978" class="ln" marker-end="url(#a)"/>
+  <rect x="987" y="651" width="40" height="13" rx="3" fill="#ffffff"/>
+  <text x="1007" y="661" class="sm" text-anchor="middle">hybrid</text>
+
+  <!-- ============ ZONE 5: CLIENTS & EXTERNAL ============ -->
+  <rect x="1490" y="100" width="200" height="660" rx="10" fill="#FBF4EA" stroke="#A0651A" stroke-width="1.2"/>
+  <text x="1504" y="124" class="zone" fill="#A0651A">CLIENTS &amp; MODELS</text>
+
+  <rect x="1502" y="146" width="176" height="96" rx="8" class="card" stroke="#A0651A"/>
+  <text x="1516" y="168" class="bt">Web UI</text>
+  <text x="1516" y="188" class="bd">answer + sources panel</text>
+  <text x="1516" y="204" class="bd">turns kept in the tab</text>
+  <text x="1516" y="220" class="bd">GitHub Pages · rating</text>
+
+  <path d="M1502 181 H1448" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="1454" y="164" width="40" height="13" rx="3" fill="#ffffff"/>
+  <text x="1474" y="174" class="sm" text-anchor="middle">HTTPS</text>
+
+  <rect x="1502" y="270" width="176" height="110" rx="8" class="card" stroke="#A0651A"/>
+  <text x="1516" y="292" class="bt">LLM provider</text>
+  <text x="1516" y="312" class="bd">agent · generator · judge</text>
+  <text x="1516" y="328" class="bd">models set in config</text>
+  <text x="1516" y="344" class="bd">chosen by evaluation</text>
+  <text x="1516" y="366" class="gr">external API</text>
+
+  <path d="M1448 325 H1502" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="1461" y="308" width="26" height="13" rx="3" fill="#ffffff"/>
+  <text x="1474" y="318" class="sm" text-anchor="middle">API</text>
+
+  <rect x="1502" y="470" width="176" height="140" rx="8" class="card" stroke="#A0651A"/>
+  <text x="1516" y="492" class="bt">Embedding &amp;</text>
+  <text x="1516" y="508" class="bt">reranker models</text>
+  <text x="1516" y="528" class="bd">English embeddings</text>
+  <text x="1516" y="544" class="bd">cross-encoder reranker</text>
+  <text x="1516" y="568" class="sm">embeddings: stage 5 + query</text>
+  <text x="1516" y="583" class="sm">reranker: query only</text>
+  <text x="1516" y="598" class="sm">(search_articles, precedents)</text>
+
+  <!-- ============ BOTTOM BAND: QUALITY ============ -->
+  <rect x="30" y="790" width="1660" height="262" rx="10" fill="#F2F4F7" stroke="#475467" stroke-width="1.2"/>
+  <text x="44" y="814" class="zone" fill="#475467">QUALITY, EVALUATION &amp; OBSERVABILITY</text>
+
+  <rect x="42" y="826" width="196" height="164" rx="8" class="card" stroke="#475467"/>
+  <text x="56" y="848" class="bt">CI quality gate</text>
+  <text x="56" y="868" class="bd">relevant PRs + manual</text>
+  <text x="56" y="884" class="bd">frozen eval_snapshot</text>
+  <text x="56" y="900" class="bd">vs eval/champion_</text>
+  <text x="56" y="914" class="bd">metrics.json</text>
+  <text x="56" y="938" class="sm">tolerances from</text>
+  <text x="56" y="952" class="sm">measured noise (repeated</text>
+  <text x="56" y="966" class="sm">champion runs)</text>
+
+  <rect x="296" y="826" width="308" height="164" rx="8" class="card" stroke="#475467"/>
+  <text x="312" y="848" class="bt">Ingestion monitoring</text>
+  <text x="312" y="868" class="bd">ingestion_runs: new, changed, failed docs</text>
+  <text x="312" y="884" class="bd">unknown templates reported, never dropped</text>
+  <text x="312" y="900" class="bd">freshness stated in every answer</text>
+  <text x="312" y="916" class="bd">new decisions → held-out golden set</text>
+  <text x="312" y="932" class="bd">retrieval trend per run (drift)</text>
+  <text x="312" y="956" class="sm">late right-of-review → outcome recomputed</text>
+
+  <rect x="666" y="826" width="490" height="164" rx="8" class="card" stroke="#475467"/>
+  <text x="682" y="848" class="bt">Evaluation harness</text>
+  <text x="682" y="870" class="bd b">Datasets</text>
+  <text x="682" y="886" class="bd">golden · auto from Infringement</text>
+  <text x="682" y="902" class="bd">precedent (weak labels) · curated</text>
+  <text x="682" y="918" class="bd">aggregate · exact SQL answers</text>
+  <text x="682" y="934" class="bd">multi-hop · expected hops</text>
+  <text x="682" y="950" class="bd">unanswerable · feedback</text>
+  <text x="920" y="870" class="bd b">Metrics</text>
+  <text x="920" y="886" class="bd">recall@k · MRR · nDCG</text>
+  <text x="920" y="902" class="bd">faithfulness · citation precision</text>
+  <text x="920" y="918" class="bd">refusal · agent steps · hop coverage</text>
+  <text x="920" y="934" class="bd">latency · tokens · cost</text>
+  <text x="920" y="950" class="bd">judge calibrated vs human labels</text>
+  <text x="911" y="976" class="gr" text-anchor="middle">same sets for: long-context · naive RAG · hybrid RAG · agentic</text>
+
+  <rect x="1186" y="826" width="262" height="164" rx="8" class="card" stroke="#475467"/>
+  <text x="1202" y="848" class="bt">MLflow · local</text>
+  <text x="1202" y="868" class="bd">trace per question</text>
+  <text x="1202" y="884" class="bd">one span per agent step</text>
+  <text x="1202" y="900" class="bd">prompt registry</text>
+  <text x="1202" y="916" class="bd">evaluation runs per system</text>
+  <text x="1202" y="932" class="bd">tokens · cost · latency</text>
+
+  <rect x="1502" y="826" width="176" height="164" rx="8" class="card" stroke="#475467"/>
+  <text x="1516" y="848" class="bt">Configuration</text>
+  <text x="1516" y="870" class="mono">config/models.json</text>
+  <text x="1516" y="886" class="mono">config/retrieval.json</text>
+  <text x="1516" y="902" class="mono">config/agent.json</text>
+  <text x="1516" y="918" class="mono">config/eval_gate.json</text>
+  <text x="1516" y="944" class="sm">secrets: .env locally,</text>
+  <text x="1516" y="958" class="sm">GitHub secrets in CI</text>
+
+  <!-- band connectors -->
+  <path d="M450 760 V822" class="dl" marker-end="url(#a)"/>
+  <text x="458" y="782" class="sm">run log</text>
+  <path d="M820 760 V822" class="dl" marker-end="url(#a)"/>
+  <text x="828" y="782" class="sm">corpus snapshot · feedback</text>
+  <path d="M1100 822 V764" class="dl" marker-end="url(#a)"/>
+  <text x="1108" y="782" class="sm">runs the 4 systems</text>
+  <path d="M1320 760 V822" class="dl" marker-end="url(#a)"/>
+  <text x="1328" y="782" class="sm">traces</text>
+
+  <path d="M604 908 H662" class="dl" marker-end="url(#a)"/>
+  <rect x="608" y="890" width="50" height="13" rx="3" fill="#ffffff"/>
+  <text x="633" y="900" class="sm" text-anchor="middle">held-out</text>
+  <path d="M1156 908 H1182" class="dl" marker-end="url(#a)"/>
+  <path d="M140 990 V1024 H900 V994" class="dl" marker-end="url(#a)"/>
+  <text x="520" y="1040" class="sm" text-anchor="middle">runs the harness on relevant pull requests and on demand</text>
+
+  <!-- ============ LEGEND ============ -->
+  <path d="M30 1084 H70" class="ln" marker-end="url(#a)"/>
+  <text x="80" y="1088" class="sm">request / data flow</text>
+  <path d="M210 1084 H250" class="ln" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="260" y="1088" class="sm">request and response</text>
+  <path d="M400 1084 H440" class="dl" marker-end="url(#a)"/>
+  <text x="450" y="1088" class="sm">evaluation and telemetry</text>
+  <circle cx="606" cy="1084" r="9" fill="#2F5D9E"/><text x="606" y="1088" class="num" text-anchor="middle">n</text>
+  <text x="622" y="1088" class="sm">ingestion stage</text>
+  <text x="1690" y="1088" class="sm" text-anchor="end">f1-rag · architecture v2 · 2026-12-03</text>
+</svg>

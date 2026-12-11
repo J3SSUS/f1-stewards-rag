@@ -1,0 +1,24 @@
+# FIA documents and derived data: never committed (see DECISIONS.md)
+data/
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# MLflow local runs
+mlruns/
+mlartifacts/
+
+# OS
+.DS_Store
+
+BACKLOG.md
+skills*

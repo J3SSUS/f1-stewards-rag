@@ -1,0 +1,23 @@
+# Local stack: MLflow for traces, evaluation runs and prompt versions.
+# UI at http://localhost:5001 (macOS AirPlay already uses port 5000).
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.1
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+      --allowed-hosts localhost:5001,127.0.0.1:5001,localhost:5000
+    ports:
+      - "127.0.0.1:5001:5000"
+    volumes:
+      - mlflow-data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  mlflow-data:
