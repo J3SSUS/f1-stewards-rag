@@ -78,3 +78,36 @@ def insert(schema):
         return schema.execute(query, values).fetchone()[0]
 
     return _insert
+
+
+@pytest.fixture
+def issue(insert) -> dict:
+    """Values of a regulation issue without section, ready to insert."""
+    doc_id = insert(
+        "source_documents",
+        kind="regulation",
+        title="2025 Sporting Regulations",
+        url="https://example.com/regulations.pdf",
+        sha256="regulations",
+    )
+    return {
+        "doc_id": doc_id,
+        "code": "F1_SPORTING_REGULATIONS",
+        "season": 2025,
+        "issue_no": "5",
+        "effective_from": "2025-04-30",
+    }
+
+
+@pytest.fixture
+def article(insert, issue) -> dict:
+    """Values of an article version, ready to insert. Its issue is already stored."""
+    issue_id = insert("regulation_issues", **issue)
+    return {
+        "code": "F1_SPORTING_REGULATIONS",
+        "ref": "34.14 a)",
+        "text": "Cars must be released safely.",
+        "text_sha256": "c",
+        "valid_from_issue": issue_id,
+        "valid_to_issue": issue_id,
+    }

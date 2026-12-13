@@ -4,18 +4,6 @@ from psycopg import errors
 FILE = {"url": "https://example.com/a.pdf", "sha256": "a"}
 
 
-@pytest.fixture
-def issue(insert):
-    doc_id = insert("source_documents", kind="regulation", title="2025 Sporting", **FILE)
-    return {
-        "doc_id": doc_id,
-        "code": "F1_SPORTING_REGULATIONS",
-        "season": 2025,
-        "issue_no": "5",
-        "effective_from": "2025-04-30",
-    }
-
-
 def test_every_public_table_has_row_level_security(schema):
     tables = dict(
         schema.execute(
@@ -56,16 +44,7 @@ def test_issue_without_section_is_stored_once(insert, issue):
         insert("regulation_issues", **issue)
 
 
-def test_article_version_is_stored_once_per_issue(insert, issue):
-    issue_id = insert("regulation_issues", **issue)
-    article = {
-        "code": "F1_SPORTING_REGULATIONS",
-        "ref": "34.14 a)",
-        "text": "Cars must be released safely.",
-        "text_sha256": "c",
-        "valid_from_issue": issue_id,
-        "valid_to_issue": issue_id,
-    }
+def test_article_version_is_stored_once_per_issue(insert, article):
     insert("articles", **article)
     with pytest.raises(errors.UniqueViolation):
         insert("articles", **article)
