@@ -14,6 +14,8 @@ import pytest
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
+from scripts import db
+
 HOST, PORT = "127.0.0.1", 5433
 DEFAULT_URL = f"postgresql://postgres:postgres@{HOST}:{PORT}/postgres"
 
@@ -54,3 +56,25 @@ def empty_db_url(admin_url):
 def empty_db(empty_db_url):
     with psycopg.connect(empty_db_url, autocommit=True) as conn:
         yield conn
+
+
+@pytest.fixture
+def schema(empty_db):
+    """Connection to a new database with every migration of the repository applied."""
+    db.migrate(empty_db)
+    return empty_db
+
+
+@pytest.fixture
+def insert(schema):
+    """Insert one row and return its first column, the id."""
+
+    def _insert(table: str, **values):
+        query = sql.SQL("insert into {} ({}) values ({}) returning *").format(
+            sql.Identifier(table),
+            sql.SQL(", ").join(map(sql.Identifier, values)),
+            sql.SQL(", ").join(map(sql.Placeholder, values)),
+        )
+        return schema.execute(query, values).fetchone()[0]
+
+    return _insert
