@@ -1,0 +1,52 @@
+# F1 Stewards RAG
+
+A question-answering system over the official documents that govern Formula 1: the sporting regulations, the International Sporting Code and the stewards' decisions of every event since 2022. Every answer will cite the exact article version or decision it rests on, and the system will say so when the documents do not cover a question.
+
+> **Status: early development.** The design and the source checks are done. The ingestion, the index, the agent and the demo are not built yet.
+
+![Architecture overview](diagrams/architecture-overview.svg)
+
+## Why it is not a simple RAG
+
+- **Rules change during the season.** Section B of the 2026 regulations has nine issues. An answer must use the version in force on the date of the event.
+- **Article numbers changed in 2026.** The unsafe release rule was `34.14 a)` and is now `B1.6.2a`.
+- **Decisions can be reversed.** A right of review can rescind a penalty weeks later, sometimes from another event.
+- **Some questions are not searches.** "How many 5-second penalties were given for collisions in 2025?" needs SQL, not similarity.
+
+## Planned approach
+
+An agent built with LangGraph chooses between hybrid search, SQL, precedents and version comparison. It is measured against three simpler systems: long context, naive RAG and hybrid RAG. The main result will be a table of quality, cost and latency per type of question, showing where the agent is worth its cost and where it is not.
+
+**Stack:** Python 3.12, Supabase (Postgres and `pgvector`), LangChain and LangGraph, FastAPI, MLflow.
+
+## Progress
+
+- [x] Project foundation and ingestion spike
+- [x] Source checks: templates, article numbering, regulation PDFs and terms of use
+- [ ] Database schema and access roles
+- [ ] Ingestion of decisions and regulations
+- [ ] Index, baselines and evaluation sets
+- [ ] Agent and tools
+- [ ] API and public demo
+
+One finding so far: the regulation PDFs keep repealed wording as struck-out text, and plain text extraction returns it as if it were in force. More in [the source checks](docs/e1_findings.md).
+
+## Run it locally
+
+Only the foundation runs today. It needs [uv](https://docs.astral.sh/uv/) and, for MLflow, Docker.
+
+```bash
+uv sync
+uv run pytest
+docker compose up -d   # MLflow at http://localhost:5001
+```
+
+## Documentation
+
+- [Scope and architecture](docs/definition_scope_architecture.md)
+- [Decision log](DECISIONS.md)
+- [Source checks](docs/e1_findings.md)
+
+## Disclaimer
+
+This is an unofficial, non-commercial portfolio project. It is not affiliated with or endorsed by the FIA, Formula 1 or any team. The regulations and decisions belong to the FIA; this repository does not contain them and links to the originals on [fia.com](https://www.fia.com). Answers are not official interpretations of the rules.
