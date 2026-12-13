@@ -1,6 +1,6 @@
 # SPEC 01 — Supabase schema and access roles
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** None
 > **Backlog:** E2, tasks E2.1 to E2.7 (E2.8 waits for the space check in E5.5)
 > **Date:** 2026-12-13
