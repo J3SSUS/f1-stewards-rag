@@ -2,39 +2,6 @@ import pytest
 from psycopg import errors
 
 
-@pytest.fixture
-def event_id(insert):
-    return insert("events", season=2026, name="Monaco Grand Prix")
-
-
-@pytest.fixture
-def document(insert, event_id):
-    def _document(number, kind="decision"):
-        return insert(
-            "source_documents",
-            event_id=event_id,
-            kind=kind,
-            title=f"Document {number}",
-            doc_number=number,
-            url=f"https://example.com/{number}.pdf",
-            sha256=str(number),
-        )
-
-    return _document
-
-
-@pytest.fixture
-def decision(document, event_id):
-    return {
-        "doc_id": document(80),
-        "event_id": event_id,
-        "doc_number": 80,
-        "decision": "5 second time penalty.",
-        "penalty_type": "time_penalty",
-        "penalty_value": 5,
-    }
-
-
 def test_new_decision_is_in_force(schema, insert, decision):
     insert("decisions", **decision)
     row = schema.execute("select outcome_status, penalty_suspended from decisions").fetchone()

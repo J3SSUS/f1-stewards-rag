@@ -111,3 +111,39 @@ def article(insert, issue) -> dict:
         "valid_from_issue": issue_id,
         "valid_to_issue": issue_id,
     }
+
+
+@pytest.fixture
+def event_id(insert):
+    return insert("events", season=2026, name="Monaco Grand Prix")
+
+
+@pytest.fixture
+def document(insert, event_id):
+    """Insert a document of the event and return its id."""
+
+    def _document(number, kind="decision", **values):
+        return insert(
+            "source_documents",
+            event_id=event_id,
+            kind=kind,
+            title=f"Document {number}",
+            doc_number=number,
+            url=f"https://example.com/{number}.pdf",
+            **{"sha256": str(number), **values},
+        )
+
+    return _document
+
+
+@pytest.fixture
+def decision(document, event_id) -> dict:
+    """Values of a decision, ready to insert. Its document is already stored."""
+    return {
+        "doc_id": document(80),
+        "event_id": event_id,
+        "doc_number": 80,
+        "decision": "5 second time penalty.",
+        "penalty_type": "time_penalty",
+        "penalty_value": 5,
+    }
