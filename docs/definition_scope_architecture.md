@@ -60,7 +60,7 @@ These contracts do not change without first recording it in `DECISIONS.md`.
 
 | Contract | Definition |
 | --- | --- |
-| Document identity | `(source_url, sha256)`. A new hash on the same URL is a new version, never an overwrite |
+| Document identity | `(source_url, sha256)`. A new hash on the same URL is a new version, never an overwrite. Only a recalled document (`status = recalled`) may lack both, because the FIA removed the file |
 | Article identity | `(code, ref)` plus the range of issues in which a given text is in force, for example `(F1_REGULATIONS, "B1.6.2a")` or `(ISC, "Appendix L, Chapter IV, Article 2 d)")`. A bare article number is never stored without its code |
 | Article version | A new `articles` row is created only when the text of an article changes. Each row carries `valid_from_issue` and `valid_to_issue`; an issue that leaves an article unchanged only extends `valid_to_issue`, so its chunk and embedding stay the same |
 | Version in force | Each regulation issue has `effective_from` and `effective_to`. Questions about a date or an event resolve to the article version whose issue range covers that moment |
