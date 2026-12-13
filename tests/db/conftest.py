@@ -5,13 +5,14 @@
 The tests create and drop databases, so they refuse any address other than 127.0.0.1:5433.
 """
 
+import contextlib
 import os
 import socket
 import uuid
 
 import psycopg
 import pytest
-from psycopg import sql
+from psycopg import errors, sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from scripts import db
@@ -37,6 +38,11 @@ def admin_url() -> str:
         socket.create_connection((HOST, PORT), timeout=2).close()
     except OSError:
         pytest.skip(f"No test database at {HOST}:{PORT}")
+    # Roles survive the databases: start without them, so the migrations have to create them
+    with psycopg.connect(url, autocommit=True) as admin:
+        for role in db.ROLE_SETTINGS:
+            with contextlib.suppress(errors.DependentObjectsStillExist):
+                admin.execute(sql.SQL("drop role if exists {}").format(sql.Identifier(role)))
     return url
 
 
@@ -147,3 +153,18 @@ def decision(document, event_id) -> dict:
         "penalty_type": "time_penalty",
         "penalty_value": 5,
     }
+
+
+@pytest.fixture
+def role_urls(schema, empty_db_url):
+    """Connection string of each role of the API, with its login enabled by `set_passwords`."""
+    urls = {
+        role: make_conninfo(empty_db_url, user=role, password=uuid.uuid4().hex)
+        for role in db.ROLE_SETTINGS
+    }
+    db.set_passwords(schema, urls)
+    yield urls
+    for role in urls:
+        schema.execute(
+            sql.SQL("alter role {} with nologin password null").format(sql.Identifier(role))
+        )
