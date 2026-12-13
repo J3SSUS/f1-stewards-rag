@@ -1,5 +1,6 @@
 # Local stack: MLflow for traces, evaluation runs and prompt versions.
 # UI at http://localhost:5001 (macOS AirPlay already uses port 5000).
+# Test database, only on request: docker compose --profile test up -d --wait db-test
 services:
   mlflow:
     image: ghcr.io/mlflow/mlflow:v3.18.1
@@ -18,6 +19,24 @@ services:
       timeout: 5s
       retries: 20
     restart: unless-stopped
+
+  # Disposable Postgres for tests/db. Its data lives in memory and is lost when it stops.
+  # pgvector is pinned to the oldest version the project supports.
+  db-test:
+    image: pgvector/pgvector:0.8.0-pg17
+    profiles: ["test"]
+    environment:
+      POSTGRES_PASSWORD: postgres  # local throwaway database, not a secret
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: the temporary server of the first start only listens on the socket
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
 volumes:
   mlflow-data:

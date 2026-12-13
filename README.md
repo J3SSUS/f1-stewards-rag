@@ -2,7 +2,7 @@
 
 A question-answering system over the official documents that govern Formula 1: the sporting regulations, the International Sporting Code and the stewards' decisions of every event since 2022. Every answer will cite the exact article version or decision it rests on, and the system will say so when the documents do not cover a question.
 
-> **Status: early development.** The design and the source checks are done. The ingestion, the index, the agent and the demo are not built yet.
+> **Status: early development.** The design, the source checks and the database schema are done. The ingestion, the index, the agent and the demo are not built yet.
 
 ![Architecture overview](diagrams/architecture-overview.svg)
 
@@ -23,7 +23,7 @@ An agent built with LangGraph chooses between hybrid search, SQL, precedents and
 
 - [x] Project foundation and ingestion spike
 - [x] Source checks: templates, article numbering, regulation PDFs and terms of use
-- [ ] Database schema and access roles
+- [x] Database schema and access roles
 - [ ] Ingestion of decisions and regulations
 - [ ] Index, baselines and evaluation sets
 - [ ] Agent and tools
@@ -33,7 +33,7 @@ One finding so far: the regulation PDFs keep repealed wording as struck-out text
 
 ## Run it locally
 
-Only the foundation runs today. It needs [uv](https://docs.astral.sh/uv/) and, for MLflow, Docker.
+Only the foundation and the database schema run today. They need [uv](https://docs.astral.sh/uv/) and, for MLflow and the database tests, Docker.
 
 ```bash
 uv sync
@@ -41,9 +41,29 @@ uv run pytest
 docker compose up -d   # MLflow at http://localhost:5001
 ```
 
+### Database
+
+The schema lives in [`supabase/migrations`](supabase/migrations) and is applied with a small runner. Copy `.env.example` to `.env`, fill in the three database URLs of your Supabase project, and run:
+
+```bash
+uv run python -m scripts.db status          # applied and pending migrations
+uv run python -m scripts.db migrate         # apply the pending ones
+uv run python -m scripts.db set-passwords   # enable login for rag_reader and rag_writer
+```
+
+An applied migration is never edited: every change is a new file.
+
+The database tests build the schema from scratch in a disposable Postgres, never in Supabase. Without it they are skipped.
+
+```bash
+docker compose --profile test up -d --wait db-test
+uv run pytest
+```
+
 ## Documentation
 
 - [Scope and architecture](docs/definition_scope_architecture.md)
+- [Database: diagram and explanation](docs/database.md)
 - [Decision log](DECISIONS.md)
 - [Source checks](docs/e1_findings.md)
 

@@ -64,3 +64,13 @@ Evidence in `docs/e1_findings.md`.
 - 2026-12-13 · The corpus is stored in Supabase for this non-commercial portfolio project. FIA files are never redistributed: the demo quotes short passages with their reference and links to the original on fia.com, and content is removed if the FIA asks.
 - 2026-12-13 · Requests to fia.com wait at least 10 s (the spike used 2 s): `robots.txt` sets `Crawl-delay: 10`.
 - 2026-12-13 · Regulation parsing must drop struck-out text and normalise ligatures before hashing: `pypdf` returns repealed wording as if it were in force, and broken ligatures make unchanged articles look changed.
+
+## 2026-12-13 · Database schema (spec 01)
+
+- 2026-12-13 · `v_articles` and `v_freshness` join the list of `rag_reader`: the API needs the dates in force, the links to the originals and the freshness of the data, not the internal tables behind them. Text-to-SQL still uses only `v_decisions` and `v_decision_citations`.
+- 2026-12-13 · New table `decision_cars` (one row per car) replaces `car`, `driver` and `competitor` in `decisions`: one document can concern several cars, and one `decisions` row per car would inflate every count.
+- 2026-12-13 · `chunks` points to its source with the foreign keys `article_id` and `decision_id`, exactly one of them set (replaces `source_kind` and `source_id`): the database cannot check a generic id.
+- 2026-12-13 · `text-embedding-3-small` (1,536 dimensions) is the first embedding model: it is cheap and fits a normal HNSW index. The final choice is still made by evaluation (E7.4).
+- 2026-12-13 · The unique keys of `regulation_issues` and `decision_cars` use `nulls not distinct`: `section`, `car` and `competitor` can be empty, and by default Postgres would accept the same row twice.
+- 2026-12-13 · Recalled documents are stored with `status = recalled` and may lack `url` and `sha256` (exception to the document identity contract): the FIA removes the file, and the row explains the gap in the numbering.
+- 2026-12-13 · `document_links` stores the event and number of the cited document, and `to_doc_id` stays empty until that document is loaded (replaces a mandatory `to_doc_id`): documents can be loaded in any order, and a review can concern another event. The relation `admits_review` is added: an admitted review leaves the decision `in_force` until the stewards decide.

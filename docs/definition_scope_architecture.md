@@ -1,6 +1,6 @@
 # F1 Stewards RAG: scope and architecture
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-13_
 
 ## Summary and decisions
 
@@ -60,7 +60,7 @@ These contracts do not change without first recording it in `DECISIONS.md`.
 
 | Contract | Definition |
 | --- | --- |
-| Document identity | `(source_url, sha256)`. A new hash on the same URL is a new version, never an overwrite |
+| Document identity | `(source_url, sha256)`. A new hash on the same URL is a new version, never an overwrite. Only a recalled document (`status = recalled`) may lack both, because the FIA removed the file |
 | Article identity | `(code, ref)` plus the range of issues in which a given text is in force, for example `(F1_REGULATIONS, "B1.6.2a")` or `(ISC, "Appendix L, Chapter IV, Article 2 d)")`. A bare article number is never stored without its code |
 | Article version | A new `articles` row is created only when the text of an article changes. Each row carries `valid_from_issue` and `valid_to_issue`; an issue that leaves an article unchanged only extends `valid_to_issue`, so its chunk and embedding stay the same |
 | Version in force | Each regulation issue has `effective_from` and `effective_to`. Questions about a date or an event resolve to the article version whose issue range covers that moment |
@@ -70,7 +70,7 @@ These contracts do not change without first recording it in `DECISIONS.md`.
 | Answer contract | Every claim carries at least one citation to an article version or a decision document, rendered with a link to the source PDF. No evidence above the retrieval threshold means no answer |
 | Language | English only. A question in another language gets a short reply saying that the system answers in English |
 | Conversation context | `/ask` accepts the question plus at most the last 3 turns (question and answer text, each truncated to a fixed length). The history comes from the browser and is treated as untrusted input: it is only used by the rewriter to resolve references, never passed to the agent or used as evidence. Citations always come from the current retrieval, never from an earlier answer. The rewritten question is shown in the UI and stored in the trace |
-| Database access | The ingestion pipeline writes with the service key (local `.env`, GitHub secrets). The API never holds the service key: it uses two roles. `rag_reader` has `SELECT` on a fixed, listed set (`v_decisions`, `v_decision_citations`, `chunks`, `chunk_embeddings`, `articles`, `app_settings`, `showcase`), a statement timeout and no write privilege; text-to-SQL runs only as this role, and only on the two views, so read-only is enforced by the database, not by application code. `rag_writer` has `INSERT` on `feedback` and `answer_traces` and nothing else |
+| Database access | The ingestion pipeline writes with the service key (local `.env`, GitHub secrets). The API never holds the service key: it uses two roles. `rag_reader` has `SELECT` on a fixed, listed set (`v_decisions`, `v_decision_citations`, `v_articles`, `v_freshness`, `chunks`, `chunk_embeddings`, `articles`, `app_settings`, `showcase`), a statement timeout and no write privilege; text-to-SQL runs only as this role, and only on `v_decisions` and `v_decision_citations`, so read-only is enforced by the database, not by application code. `rag_writer` has `INSERT` on `feedback` and `answer_traces` and nothing else |
 | Citation ids | A citation id comes from the source, `decision:<id>` or `article:<article_id>`, never from a chunk id: a regenerated chunk keeps the citations stored in `showcase` and `feedback` valid |
 | LLM switch | Every paid model call (rewriter, agent, generator, judge, query embeddings, reranker if it is an API) checks `app_settings.llm_enabled` first. It is `false` by default; changing it needs no redeploy. The evaluation workflow sets an environment variable that bypasses the check; it exists nowhere else |
 | Evaluation split | The automatic golden set is split by event: the most recent events are a held-out test set used only to report, never to tune. In any precedent evaluation the source decision is excluded from the results |
@@ -81,32 +81,35 @@ These contracts do not change without first recording it in `DECISIONS.md`.
 All tables live in Supabase (Postgres) with Row Level Security on. See the database access contract for who connects with which role.
 
 ```
-events(event_id, season, round, name, date)                      ← FastF1
-source_documents(doc_id, url, sha256, kind, event_id, fetched_at, published_at,
-                 raw_text, norm_text, superseded_by)              ← a corrected PDF is a new row
-regulation_issues(issue_id, code, season, issue_no, section, effective_from, effective_to, doc_id)
+events(event_id, season, name, round, event_date)                 ← FastF1
+source_documents(doc_id, event_id, kind, status, title, doc_number, url, sha256,
+                 published_at, fetched_at, raw_text, norm_text,
+                 superseded_by)                                   ← a corrected PDF is a new row; status: published | recalled
+regulation_issues(issue_id, doc_id, code, section, season, issue_no, effective_from, effective_to)
 articles(article_id, code, ref, title, text, text_sha256, parent_ref,
          valid_from_issue, valid_to_issue)                        ← a new row only when the text changes
 article_crosswalk(old_article_id, new_article_id, relation, confidence, validated_by)
-decisions(decision_id, doc_id, event_id, doc_number, car, driver, competitor,
-          session, incident_time, fact, infringement, decision, penalty_type,
-          penalty_value, reason, outcome_status, outcome_doc_id)
+decisions(decision_id, doc_id, event_id, doc_number, session, incident_time, fact,
+          infringement, decision, reason, penalty_type, penalty_value, penalty_points,
+          penalty_suspended, outcome_status, outcome_doc_id)      ← one row per decision document
+decision_cars(decision_car_id, decision_id, car, driver, competitor)  ← one row per car; only competitor for a team
 decision_citations(decision_id, code, ref, article_id)            ← resolved to the version in force
-document_links(from_doc_id, to_doc_id, relation)                  ← summons, decides, reviews, appeals
-chunks(chunk_id, source_kind, source_id, text, context_header,
-       chunking, tsv tsvector)                                    ← source_id: an article version or a decision; chunking: structure | fixed
+document_links(link_id, from_doc_id, relation, to_event_id,
+               to_doc_number, to_doc_id)                          ← summons, decides, admits_review, reviews, appeals; to_doc_id is empty until that document is loaded
+chunks(chunk_id, article_id, decision_id, chunking, chunk_index,
+       context_header, text, tsv tsvector)                        ← exactly one of article_id and decision_id; chunking: structure | fixed
 chunk_embeddings(chunk_id, model, embedding)                      ← one partial HNSW index per model; a model change is new rows, not a new column
+ingestion_runs(run_id, mode, window_from, window_to, started_at, finished_at,
+               new_docs, changed_docs, failed_docs, status)       ← one row per pipeline run
 answer_traces(trace_id, question, rewritten_question, steps, sql, citations,
               tokens, latency_ms, created_at)                     ← written by rag_writer; feeds "How I found this"
-ingestion_runs(run_id, mode, window_from, window_to, started_at, new_docs,
-               changed_docs, failed_docs, status)                 ← one row per pipeline run
 feedback(feedback_id, trace_id, question, rating, comment, created_at,
          reviewed, promoted_to_eval)                              ← 👎 answers reviewed into the curated set
 showcase(showcase_id, question, answer, citations, trace_ref, recorded_at)  ← shown while the LLM is off
 app_settings(key, value, updated_at)                              ← llm_enabled
 ```
 
-Views for `rag_reader`: `v_decisions` (decisions with event, season and outcome) and `v_decision_citations`, plus the read paths of the retrieval tools. `penalty_type` and `penalty_value` are normalised from the free-text `Decision` field ("5 second time penalty", "No penalty is applied", "Drive through", grid drops) by a rule-based parser with a test per pattern.
+Views for `rag_reader`: `v_decisions` (decisions with event, season, cars and outcome), `v_decision_citations`, `v_articles` (article versions with their dates in force and the link to the issue) and `v_freshness` (newest document and last successful run), plus the read paths of the retrieval tools. `penalty_type` and `penalty_value` are normalised from the free-text `Decision` field ("5 second time penalty", "No penalty is applied", "Drive through", grid drops) by a rule-based parser with a test per pattern.
 
 ## Architecture
 
@@ -127,7 +130,7 @@ Five zones, left to right: external sources, the ingestion pipeline (one impleme
 
 - **Structure-aware chunks.** One chunk per article version (long articles split by sub-article, never mid-sentence) and one chunk per decision built from `Fact` + `Reason`. Metadata fields are filters, not embedded text.
 - **Context header per chunk.** Each chunk is embedded with a short header (code, issue range, article path and title, or event, session, penalty and outcome) so that a chunk keeps its meaning out of context.
-- **English embeddings.** The model is chosen by the retrieval evaluation among open models and API models. The serving host is a free tier with little memory, so query-time embeddings and the reranker are expected to be API calls, behind the LLM switch; the same embedding model is used for indexing.
+- **English embeddings.** The first model is `text-embedding-3-small` (1,536 dimensions); the final one is chosen by the retrieval evaluation among open models and API models. The serving host is a free tier with little memory, so query-time embeddings and the reranker are expected to be API calls, behind the LLM switch; the same embedding model is used for indexing.
 - **Full-text index** (`tsvector`, English configuration) on the same chunks for exact terms such as car numbers and "drive through". The English parser splits references like `B1.6.2a`, so the full-text retriever also matches the normalised `(code, ref)` exactly; checked with `ts_debug`.
 - **Filtered vector search.** An HNSW index filters after it searches, so a season or version-in-force filter could return fewer than k rows. Vector queries set `hnsw.iterative_scan` (or run an exact scan, which is fast at this size), and a test requires k results under the filter.
 
