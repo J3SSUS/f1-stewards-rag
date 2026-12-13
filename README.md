@@ -63,6 +63,7 @@ uv run pytest
 ## Documentation
 
 - [Scope and architecture](docs/definition_scope_architecture.md)
+- [Database: diagram and explanation](docs/database.md)
 - [Decision log](DECISIONS.md)
 - [Source checks](docs/e1_findings.md)
 
