@@ -1,0 +1,56 @@
+"""Fixtures for the database tests. They need the disposable Postgres of `docker-compose.yml`:
+
+    docker compose --profile test up -d --wait db-test
+
+The tests create and drop databases, so they refuse any address other than 127.0.0.1:5433.
+"""
+
+import os
+import socket
+import uuid
+
+import psycopg
+import pytest
+from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
+
+HOST, PORT = "127.0.0.1", 5433
+DEFAULT_URL = f"postgresql://postgres:postgres@{HOST}:{PORT}/postgres"
+
+
+def check_address(url: str) -> str:
+    """Return the connection string if it points to the test database; raise if it does not."""
+    fields = conninfo_to_dict(url)
+    address = (fields.get("host"), str(fields.get("port")), fields.get("hostaddr", HOST))
+    if address != (HOST, str(PORT), HOST):
+        raise RuntimeError(f"The database tests only run against {HOST}:{PORT}")
+    # Explicit, so that a PGHOSTADDR in the environment cannot redirect the connection
+    return make_conninfo(url, hostaddr=HOST)
+
+
+@pytest.fixture(scope="session")
+def admin_url() -> str:
+    url = check_address(os.environ.get("TEST_DATABASE_URL", DEFAULT_URL))
+    try:
+        socket.create_connection((HOST, PORT), timeout=2).close()
+    except OSError:
+        pytest.skip(f"No test database at {HOST}:{PORT}")
+    return url
+
+
+@pytest.fixture
+def empty_db_url(admin_url):
+    """Connection string of a new empty database, dropped at the end of the test."""
+    name = f"test_{uuid.uuid4().hex}"
+    with psycopg.connect(admin_url, autocommit=True) as admin:
+        admin.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
+        try:
+            yield make_conninfo(admin_url, dbname=name)
+        finally:
+            admin.execute(sql.SQL("drop database {} with (force)").format(sql.Identifier(name)))
+
+
+@pytest.fixture
+def empty_db(empty_db_url):
+    with psycopg.connect(empty_db_url, autocommit=True) as conn:
+        yield conn
