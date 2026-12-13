@@ -54,3 +54,13 @@ Single source of truth for every change of contract, scope or tool. One line per
 ## 2026-12-10 · Local stack
 
 - 2026-12-10 · MLflow is published on `localhost:5001`, not 5000: macOS AirPlay Receiver already listens on 5000. The server keeps its metadata in SQLite and its artifacts on the same Docker volume, bound to 127.0.0.1 only.
+
+## 2026-12-13 · E1 verification
+
+Evidence in `docs/e1_findings.md`.
+
+- 2026-12-13 · Article numbering change confirmed (`34.14 a)` before 2026, `B1.6.2a` in 2026): E9 exists, still as phase 2.
+- 2026-12-13 · FIA terms of use read: automated access is not mentioned, but reproducing the content or incorporating it into another online service needs written consent; short referenced quotes and links are allowed.
+- 2026-12-13 · The corpus is stored in Supabase for this non-commercial portfolio project. FIA files are never redistributed: the demo quotes short passages with their reference and links to the original on fia.com, and content is removed if the FIA asks.
+- 2026-12-13 · Requests to fia.com wait at least 10 s (the spike used 2 s): `robots.txt` sets `Crawl-delay: 10`.
+- 2026-12-13 · Regulation parsing must drop struck-out text and normalise ligatures before hashing: `pypdf` returns repealed wording as if it were in force, and broken ligatures make unchanged articles look changed.
