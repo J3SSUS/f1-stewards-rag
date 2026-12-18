@@ -17,6 +17,9 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+ingest = [
+    "fastf1>=3.10.0",
+]
 
 [tool.ruff]
 line-length = 100
