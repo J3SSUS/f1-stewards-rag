@@ -1,0 +1,333 @@
+"""Decision and summons parser. One hand-written text per layout difference (invented facts and
+names, the real layout), then the corpus test over the cached fixture PDFs."""
+
+import pytest
+
+from src.ingestion.parsers.decision import (
+    Car,
+    ParseError,
+    body,
+    doc_number,
+    parse_decision,
+    parse_summons,
+)
+from tests.ingestion.corpus import FIXTURES, fixture_text, ids
+
+CLOSING = """Competitors are reminded that they have the right to appeal certain decisions of the
+Stewards, in accordance with Article 15 of the FIA International Sporting Code and
+Chapter 4 of the FIA Judicial and Disciplinary Rules, within the applicable time limits.
+Decisions of the Stewards are taken independently of the FIA and are based solely
+on the relevant regulations, guidelines and evidence presented.
+Anna Example Bruno Example
+"""
+
+DECISION_2026 = (
+    """2026 EXAMPLE GRAND PRIX
+05 - 07 June 2026
+From The Stewards
+To The Team Manager,
+Example Racing F1 Team
+Document 80
+Date 07 June 2026
+Time 18:23
+The Stewards, having received a report from the Race Director, summoned (documents 68 & 69),
+heard from the driver and team representatives, have considered the following matter and
+determine the following:
+No / Driver 12 - Ada Example
+Competitor Example Racing F1 Team
+Time 15:36
+Session Race
+Fact Car 12 was released into the path of Car 43.
+Infringement Breach of Article B1.6.2a of the FIA F1 Regulations.
+Decision 5 second time penalty.
+Reason The Stewards reviewed video evidence.
+Time and again the team was warned.
+"""
+    + CLOSING
+)
+
+# 2022 and early 2023: `Offence` label, and a first line that is not the event name
+OFFENCE_2022 = (
+    """Document 33
+Date 20 November 2022
+Time 18:21
+2022 EXAMPLE GRAND PRIX
+From The Stewards
+To The Team Manager,
+Example F1 Team
+The Stewards, having received a report from the Race Director, have considered the following
+matter and determine
+the following:
+No / Driver 47 – Max Example
+Competitor Example F1 Team
+Time 18:01
+Session Race
+Fact Collision between Car 47 and Car 6.
+Offence Breach of Article 2 d) Chapter IV Appendix L of the FIA International
+Sporting Code.
+Decision 5 second time penalty.
+2 penalty points (total of 3 for the 12 month period).
+Reason The driver of Car 47 braked too late.
+
+The Stewards
+"""
+    + CLOSING
+)
+
+# Monaco 2026: each label on its own line, the value two lines below; Canada 2023: `Infringment`
+LABEL_ON_ITS_OWN_LINE = (
+    """2026 EXAMPLE GRAND PRIX
+Document 93
+Date 07 June 2026
+The Stewards, having received a report from the Race Director, have considered the following
+matter and determine the following:
+
+No / Driver 
+ 
+63 - Ben Example 
+Competitor 
+ 
+Example Team 
+Time 
+ 
+16:22 
+Session Race 
+ 
+Fact 
+ 
+Failure to serve a penalty during a pit stop. 
+Infringment 
+ 
+Breach of Article B1.9.6b.iii of the FIA F1 Regulations. 
+ 
+Decision 
+ 
+Drive through penalty. 
+ 
+Reason The Stewards reviewed video evidence.
+"""
+    + CLOSING
+)
+
+# Deleted lap times, 2022: the table header starts with "Decision", and cell fragments
+DELETED_LAP_TIMES_2022 = (
+    """2022 EXAMPLE GRAND PRIX
+From The Stewards      Document  35 
+To All Officials, All Teams     Date  20 November 2022 
+The Stewards, having received a report from the Race Director, have considered the following matter 
+and determine the following: 
+Session Race 
+Fact The cars below did not use the track at turn 1 & 3. 
+Decision Car Driver Competitor Offence 
+time 
+Lap 
+Time 
+1 (T1) 47 Max Example Example F1 Team 17:04:59 1:33.725 
+2 (T3) 5 Carl Sample Sample Racing 17:15:04 1:32.654 
+3 (T1) 47 Max Example Example F1 Team 17:20:10 1:32.023 
+4 (T16) 10 Dan Test Test Team 17:29:56 
+Next Lap 
+1:31.018 
+Offence Breach of Appendix L Ch IV Article 2 c) of the FIA International Sporting Code 
+and Article 33.3 of the FIA Formula One Sporting Regulations. 
+Decision Lap times shown disallowed in accordance with Article 12.4.1 e) of the FIA 
+International Sporting Code. 
+Reason The cars left the track. 
+"""
+    + CLOSING
+)
+
+# 2023 to 2026 tables: row, turn, car; rows broken over lines; and penalties after the race
+DELETED_LAP_TIMES_2023 = (
+    """2023 EXAMPLE GRAND PRIX
+From The Stewards      Document 74 
+The Stewards, having received a report from the Race Director, have considered the following matter 
+and determine the following: 
+Session Race 
+Fact The cars below did not use the track at turns 9 and 10. 
+No. Tur
+n 
+Car Driver Competitor Time of Day Lap Time 
+1 10 14 Eva Example Example Team 15:09:16 
+NEXT 
+1:11.892 
+ 9 22 Finn Sample Sample Team 15:14:05 1:11.534 
+17 
+ 
+10 2 Gus Test Test Racing 15:15:21 
+Infringement Breach of Article 33.3 of the FIA Formula One Sporting Regulations. 
+Decision Deletion of the lap times shown in accordance with Article 12.4.1.e of the FIA 
+ International Sporting Code. 
+Note """
+    + CLOSING
+)
+
+PENALTIES_AFTER_THE_RACE = (
+    """2023 EXAMPLE GRAND PRIX
+Document 75
+The Stewards, having received a report from the Race Director, have considered the following matter
+and determine the following:
+Session Race
+Fact Leaving the track without a justifiable reason multiple times.
+Infringement Breach of Article 33.3 of the FIA Formula One Sporting Regulations.
+Decision Penalties below imposed after the race, added to elapsed race time.
+No No / Driver Competitor Penalty
+1 55 – Eva Example Example Team 10 second time penalty
+2 31 – Finn Sample Sample Team 5 second time penalty
+3 31 – Finn Sample Sample Team 10 second time penalty
+Reason Penalties have been applied as follows.
+"""
+    + CLOSING
+)
+
+AGAINST_A_TEAM = (
+    """Document 12
+The Stewards, having received a report from the Race Director, have considered the following
+matter and determine the following:
+Competitor Example Racing
+Time 14:00
+Session Practice 1
+Fact The team did not attend the media session.
+Infringement Breach of Article 19.1 of the FIA Formula One Sporting Regulations.
+Decision The competitor (Example Racing) is fined €5,000.
+Reason The team gave no reason.
+"""
+    + CLOSING
+)
+
+SUMMONS = """From The Stewards
+To The Team Manager,
+Example Team
+Document 19
+Date 19 November 2022
+Time 15:31
+2022 EXAMPLE GRAND PRIX
+The driver and team representative are required to report to the Stewards at 16:00 in relation
+to the incident below:
+The Stewards
+No / Driver 44 - Hal Example
+Reason Allegedly failing to comply with a red flag – Alleged breach of Article 2.5.4.1
+b) of Appendix H of the International Sporting Code.
+Anna Example Bruno Example
+"""
+
+
+def test_header_and_fields_of_a_2026_decision():
+    parsed = parse_decision(DECISION_2026)
+    assert parsed.doc_number == 80 and parsed.doc_date == "07 June 2026"
+    assert parsed.fields == {
+        "no_driver": "12 - Ada Example",
+        "competitor": "Example Racing F1 Team",
+        "time": "15:36",  # the incident, not the time of the document
+        "session": "Race",
+        "fact": "Car 12 was released into the path of Car 43.",
+        "infringement": "Breach of Article B1.6.2a of the FIA F1 Regulations.",
+        "decision": "5 second time penalty.",
+        # a label word inside the text ("Time and again") is not a label
+        "reason": "The Stewards reviewed video evidence. Time and again the team was warned.",
+    }
+    assert parsed.cars == [Car(12, "Ada Example", "Example Racing F1 Team")]
+
+
+def test_the_closing_text_never_reaches_a_field():
+    parsed = parse_decision(DECISION_2026)
+    assert all("Article 15" not in value for value in parsed.fields.values())
+    assert "Competitors are reminded" not in body(DECISION_2026)
+
+
+def test_offence_label_and_a_first_line_that_is_not_the_event():
+    parsed = parse_decision(OFFENCE_2022)
+    assert parsed.doc_number == 33
+    assert parsed.get("infringement").startswith("Breach of Article 2 d) Chapter IV Appendix L")
+    assert parsed.get("decision") == (
+        "5 second time penalty. 2 penalty points (total of 3 for the 12 month period)."
+    )
+    assert parsed.get("reason") == "The driver of Car 47 braked too late."  # no page footer
+    assert parsed.cars == [Car(47, "Max Example", "Example F1 Team")]  # en dash
+
+
+def test_labels_on_their_own_line_and_the_infringment_typo():
+    parsed = parse_decision(LABEL_ON_ITS_OWN_LINE)
+    assert parsed.get("time") == "16:22"
+    assert parsed.get("infringement") == "Breach of Article B1.9.6b.iii of the FIA F1 Regulations."
+    assert parsed.get("decision") == "Drive through penalty."
+    assert parsed.cars == [Car(63, "Ben Example", "Example Team")]
+
+
+def test_a_2022_table_header_is_not_the_decision_field():
+    parsed = parse_decision(DELETED_LAP_TIMES_2022)
+    assert parsed.doc_number == 35
+    assert parsed.get("decision").startswith("Lap times shown disallowed")
+    assert parsed.get("fact") == "The cars below did not use the track at turn 1 & 3."
+    assert parsed.get("infringement").endswith("FIA Formula One Sporting Regulations.")
+    assert parsed.cars == [Car(47), Car(5), Car(10)]  # one row per car
+
+
+def test_2023_table_with_broken_rows_and_a_broken_header():
+    parsed = parse_decision(DELETED_LAP_TIMES_2023)
+    assert parsed.cars == [Car(14), Car(22), Car(2)]
+    assert parsed.get("fact") == "The cars below did not use the track at turns 9 and 10."
+    assert parsed.get("decision").endswith("International Sporting Code.")
+
+
+def test_penalties_after_the_race_keep_the_table_out_of_the_decision():
+    parsed = parse_decision(PENALTIES_AFTER_THE_RACE)
+    assert parsed.get("decision") == (
+        "Penalties below imposed after the race, added to elapsed race time."
+    )
+    assert parsed.cars == [Car(55), Car(31)]
+
+
+def test_a_decision_against_a_team_has_one_row_with_only_the_competitor():
+    assert parse_decision(AGAINST_A_TEAM).cars == [Car(None, None, "Example Racing")]
+
+
+def test_a_decision_without_a_decision_field_is_a_parse_failure():
+    with pytest.raises(ParseError, match="Decision field"):
+        parse_decision(DECISION_2026.replace("Decision 5 second", "Outcome 5 second"))
+
+
+def test_the_number_comes_from_the_header_not_from_the_body():
+    text = "Document 62\nThe Stewards ... in respect of Document 45, breach of Article 2 d)"
+    assert doc_number(text) == 62
+
+
+def test_summons():
+    parsed = parse_summons(SUMMONS)
+    assert parsed.doc_number == 19
+    assert parsed.cars == [Car(44, "Hal Example", None)]
+    assert parsed.get("reason").startswith("Allegedly failing to comply with a red flag")
+
+
+# --- corpus ---------------------------------------------------------------------------------------
+
+DECISIONS = [f for f in FIXTURES if f["status"] == "published" and f["expected"]["decision"]]
+SUMMONSES = [
+    f for f in FIXTURES if f["status"] == "published" and f["expected"]["kind"] == "summons"
+]
+
+
+def _expected_cars(decision):
+    cars = decision["cars"]
+    if all(set(c) == {"car"} for c in cars):  # a table: the corpus keeps only car numbers
+        return "numbers", sorted(c["car"] for c in cars)
+    return "cars", [Car(c["car"], c.get("driver"), c.get("competitor")) for c in cars]
+
+
+@pytest.mark.parametrize("fixture", DECISIONS, ids=ids(DECISIONS))
+def test_every_fixture_decision_gives_its_expected_fields(fixture):
+    expected = fixture["expected"]
+    parsed = parse_decision(fixture_text(fixture["id"]).norm)
+    assert parsed.doc_number == expected["doc_number"]
+    assert parsed.get("session") == expected["decision"]["session"]
+    form, cars = _expected_cars(expected["decision"])
+    got = sorted(c.car for c in parsed.cars) if form == "numbers" else parsed.cars
+    assert got == cars
+
+
+@pytest.mark.parametrize("fixture", SUMMONSES, ids=ids(SUMMONSES))
+def test_every_fixture_summons_gives_its_number(fixture):
+    assert (
+        parse_summons(fixture_text(fixture["id"]).norm).doc_number
+        == fixture["expected"]["doc_number"]
+    )
