@@ -24,7 +24,7 @@ There are 16 tables in four groups, plus `schema_migrations`, which records the 
 | Retrieval | `chunks`, `chunk_embeddings` | `0003` |
 | Operations | `ingestion_runs`, `answer_traces`, `feedback`, `showcase`, `app_settings` | `0004` |
 
-The views are in `0005` and the access roles in `0006`.
+The views are in `0005` and the access roles in `0006`. `0007` adds what the ingestion of decisions needs: `source_documents.parse_error` and the `reparse` mode of `ingestion_runs`.
 
 ## Core
 
@@ -37,6 +37,8 @@ The views are in `0005` and the access roles in `0006`.
 | `article_crosswalk` | pair of equivalent articles | Connects the numbering before 2026 (`34.14 a)`) with the new one (`B1.6.2a`) |
 
 **A document is identified by its URL and its hash.** If the FIA replaces a PDF, the URL is the same and the hash is new. The new file becomes a new row, and `superseded_by` of the old row points to it. Nothing is overwritten.
+
+**A document that fails to parse is still stored**, with its text and the reason in `parse_error`. The `reparse` mode rebuilds it from the database once the parser is fixed, without downloading it again.
 
 **A recalled document has no file.** The FIA sometimes withdraws a document. Its row stays, with `status = 'recalled'` and possibly no URL or hash, to explain the gap in the numbering.
 
@@ -110,7 +112,7 @@ Deleting an article or a decision also deletes its chunks and their embeddings.
 
 | Table | One row per | What to know |
 | --- | --- | --- |
-| `ingestion_runs` | run of the pipeline | Counts new, changed and failed documents |
+| `ingestion_runs` | run of the pipeline | Counts new, changed and failed documents. `mode` is `backfill`, `incremental` or `reparse` |
 | `answer_traces` | question answered | Steps, SQL, citations, tokens and latency. The API creates the id |
 | `feedback` | vote on an answer | `rating` is -1 or 1, and the answer must have a trace |
 | `showcase` | recorded answer | Shown while the live system is off |

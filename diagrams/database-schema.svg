@@ -35,8 +35,8 @@
   <path d="M49 524.0 H36 V204.0 H60" stroke="#B36F00" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
   <path d="M60 519.0 L49 524.0 L60 529.0 M60 524.0 h-11" stroke="#B36F00" stroke-width="1.6" fill="none"/>
   <path d="M53 199.0 v10" stroke="#B36F00" stroke-width="1.6" fill="none"/>
-  <path d="M399 444.0 H378 V204.0 H410" stroke="#2463B0" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-dasharray="5 4"/>
-  <path d="M410 439.0 L399 444.0 L410 449.0 M410 444.0 h-11" stroke="#2463B0" stroke-width="1.6" fill="none"/>
+  <path d="M399 464.0 H378 V204.0 H410" stroke="#2463B0" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-dasharray="5 4"/>
+  <path d="M410 459.0 L399 464.0 L410 469.0 M410 464.0 h-11" stroke="#2463B0" stroke-width="1.6" fill="none"/>
   <path d="M403 199.0 v10" stroke="#2463B0" stroke-width="1.6" fill="none"/>
   <path d="M321 484.0 H378 V204.0 H410" stroke="#2463B0" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
   <path d="M310 479.0 L321 484.0 L310 489.0 M310 484.0 h11" stroke="#2463B0" stroke-width="1.6" fill="none"/>
@@ -123,9 +123,9 @@
   <text x="70" y="568.0" class="key" fill="#98A2B3">FK</text>
   <text x="108" y="568.0" class="cn">to_doc_id</text>
   <text x="300" y="568.0" class="ct" text-anchor="end">bigint?</text>
-  <rect x="410" y="160" width="250" height="300" rx="8" fill="#fff" filter="url(#sh)"/>
+  <rect x="410" y="160" width="250" height="320" rx="8" fill="#fff" filter="url(#sh)"/>
   <path d="M410 192 V168 a8 8 0 0 1 8 -8 H652 a8 8 0 0 1 8 8 V192 Z" fill="#EEF4FD"/>
-  <rect x="410" y="160" width="250" height="300" rx="8" fill="none" stroke="#2463B0" stroke-width="1.3"/>
+  <rect x="410" y="160" width="250" height="320" rx="8" fill="none" stroke="#2463B0" stroke-width="1.3"/>
   <path d="M410 192 H660" stroke="#2463B0" stroke-width="1.3"/>
   <text x="422" y="181" class="tn" fill="#2463B0">source_documents</text>
   <text x="420" y="208.0" class="key" fill="#2463B0">PK</text>
@@ -154,9 +154,11 @@
   <text x="650" y="408.0" class="ct" text-anchor="end">text?</text>
   <text x="458" y="428.0" class="cn">norm_text</text>
   <text x="650" y="428.0" class="ct" text-anchor="end">text?</text>
-  <text x="420" y="448.0" class="key" fill="#98A2B3">FK</text>
-  <text x="458" y="448.0" class="cn">superseded_by</text>
-  <text x="650" y="448.0" class="ct" text-anchor="end">bigint?</text>
+  <text x="458" y="448.0" class="cn">parse_error</text>
+  <text x="650" y="448.0" class="ct" text-anchor="end">text?</text>
+  <text x="420" y="468.0" class="key" fill="#98A2B3">FK</text>
+  <text x="458" y="468.0" class="cn">superseded_by</text>
+  <text x="650" y="468.0" class="ct" text-anchor="end">bigint?</text>
   <rect x="760" y="160" width="250" height="360" rx="8" fill="#fff" filter="url(#sh)"/>
   <path d="M760 192 V168 a8 8 0 0 1 8 -8 H1002 a8 8 0 0 1 8 8 V192 Z" fill="#F4F0FD"/>
   <rect x="760" y="160" width="250" height="360" rx="8" fill="none" stroke="#5B3EAE" stroke-width="1.3"/>

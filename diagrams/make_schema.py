@@ -52,6 +52,7 @@ TABLES = {
         - fetched_at timestamptz?
         - raw_text text?
         - norm_text text?
+        - parse_error text?
         FK superseded_by bigint?"""),
     "decisions": ("dec", COL[2], 160, "", """
         PK decision_id bigint
