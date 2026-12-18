@@ -1,0 +1,2173 @@
+[
+  {
+    "id": "2022-abu-dhabi-offence-car-47-collision",
+    "season": 2022,
+    "event": "Abu Dhabi Grand Prix",
+    "title": "Offence - Car 47 - Causing a collision",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "20.11.22 15:23",
+    "note": "Offence label; ISC order Article/Chapter/Appendix; first line not the event",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 33,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 47,
+            "driver": "Mick Schumacher",
+            "competitor": "Haas F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 5,
+          "points": 2,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 2 d)"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2022-abu-dhabi-summons-car-44-red-flag",
+    "season": 2022,
+    "event": "Abu Dhabi Grand Prix",
+    "title": "Summons - Car 44 - Alleged red flag infringement",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "19.11.22 12:34",
+    "note": "older summons",
+    "expected": {
+      "kind": "summons",
+      "doc_number": 19,
+      "decision": null,
+      "links": []
+    }
+  },
+  {
+    "id": "2022-abu-dhabi-decision-car-44-red-flag",
+    "season": 2022,
+    "event": "Abu Dhabi Grand Prix",
+    "title": "Decision - Car 44 - Red Flag",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "19.11.22 16:13",
+    "note": "decision citing its summons",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 21,
+      "decision": {
+        "session": "Practice 3",
+        "cars": [
+          {
+            "car": 44,
+            "driver": "Lewis Hamilton",
+            "competitor": "Mercedes-AMG Petronas F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "no_further_action",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 1"
+          },
+          {
+            "code": "ISC",
+            "ref": "Appendix H, Article 2.5.4.1 b)"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 19
+        }
+      ]
+    }
+  },
+  {
+    "id": "2022-abu-dhabi-race-deleted-lap-times",
+    "season": 2022,
+    "event": "Abu Dhabi Grand Prix",
+    "title": "Race Deleted Lap Times",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "20.11.22 16:01",
+    "note": "table of cars, 2022",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 35,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 4
+          },
+          {
+            "car": 5
+          },
+          {
+            "car": 6
+          },
+          {
+            "car": 10
+          },
+          {
+            "car": 11
+          },
+          {
+            "car": 14
+          },
+          {
+            "car": 16
+          },
+          {
+            "car": 18
+          },
+          {
+            "car": 20
+          },
+          {
+            "car": 23
+          },
+          {
+            "car": 24
+          },
+          {
+            "car": 44
+          },
+          {
+            "car": 47
+          },
+          {
+            "car": 55
+          },
+          {
+            "car": 63
+          }
+        ],
+        "penalty": {
+          "type": "lap_time_deleted",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 2 c)"
+          },
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "33.3"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2022-belgian-offence-car-1-pu",
+    "season": 2022,
+    "event": "Belgian Grand Prix",
+    "title": "Offence - Car 1 - PU elements",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "27.08.22 14:24",
+    "note": "grid penalty for PU elements",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 47,
+      "decision": {
+        "session": "Practice 3",
+        "cars": [
+          {
+            "car": 1,
+            "driver": "Max Verstappen",
+            "competitor": "Oracle Red Bull Racing"
+          }
+        ],
+        "penalty": {
+          "type": "grid_drop",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "28.2"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2022-italian-offence-car-22-yellow",
+    "season": 2022,
+    "event": "Italian Grand Prix",
+    "title": "Offence - Car 22 - Failing to slow under yellow flags",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "09.09.22 19:10",
+    "note": "grid drop candidate",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 26,
+      "decision": {
+        "session": "Practice 2",
+        "cars": [
+          {
+            "car": 22,
+            "driver": "Yuki Tsunoda",
+            "competitor": "Scuderia AlphaTauri"
+          }
+        ],
+        "penalty": {
+          "type": "grid_drop",
+          "value": 3,
+          "points": 2,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix H, Article 2.5.5 b)"
+          }
+        ],
+        "unsupported_citations": [
+          "Race Director's Event Notes 3.2"
+        ]
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 24
+        }
+      ]
+    }
+  },
+  {
+    "id": "2022-italian-decision-car-22-reprimands",
+    "season": 2022,
+    "event": "Italian Grand Prix",
+    "title": "Decision - Car 22 - Reprimands",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "09.09.22 12:14",
+    "note": "reprimand count",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 11,
+      "decision": {
+        "session": null,
+        "cars": [
+          {
+            "car": 22,
+            "driver": "Yuki Tsunoda",
+            "competitor": "Scuderia AlphaTauri"
+          }
+        ],
+        "penalty": {
+          "type": "grid_drop",
+          "value": 10,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "18.1"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2022-australian-offence-car-23-fuel",
+    "season": 2022,
+    "event": "Australian Grand Prix",
+    "title": "Offence - Car 23 - Fuel sample",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "09.04.22 12:57",
+    "note": "technical case",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 52,
+      "decision": {
+        "session": "Qualifying",
+        "cars": [
+          {
+            "car": 23,
+            "driver": "Alexander Albon",
+            "competitor": "Williams Racing"
+          }
+        ],
+        "penalty": {
+          "type": "disqualification",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [],
+        "unsupported_citations": [
+          "Article 6.5.2 of the FIA Formula One Technical Regulations"
+        ]
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 50
+        }
+      ]
+    }
+  },
+  {
+    "id": "2023-saudi-offence-car-14-starting-location",
+    "season": 2023,
+    "event": "Saudi Arabian Grand Prix",
+    "title": "Offence - Car 14 - Incorrect Starting Location",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "19.03.23 19:36",
+    "note": "Offence label in 2023; first line",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 47,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 14,
+            "driver": "Fernando Alonso",
+            "competitor": "Aston Martin Aramco Cognizant F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 5,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "48.1c"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2023-saudi-offence-car-14-serve-penalty",
+    "season": 2023,
+    "event": "Saudi Arabian Grand Prix",
+    "title": "Offence - Car 14 - Failure to Serve a Penalty",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "19.03.23 22:37",
+    "note": "decision later reviewed",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 51,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 14,
+            "driver": "Fernando Alonso",
+            "competitor": "Aston Martin Aramco Cognizant F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 10,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "54.4c"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [],
+      "outcome": {
+        "status": "rescinded",
+        "by_doc_number": 53,
+        "via": "override"
+      }
+    }
+  },
+  {
+    "id": "2023-saudi-decision-car-14-review",
+    "season": 2023,
+    "event": "Saudi Arabian Grand Prix",
+    "title": "Decision - Car 14 - Right of Review",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "19.03.23 23:03",
+    "note": "review result in the same event",
+    "expected": {
+      "kind": "right_of_review",
+      "doc_number": 53,
+      "decision": null,
+      "links": [],
+      "review": {
+        "outcome": "rescinded",
+        "via": "override",
+        "note": "cites the reviewed decision by its content, not by number: the rules cannot link it"
+      }
+    }
+  },
+  {
+    "id": "2023-austrian-decision-mclaren-review",
+    "season": 2023,
+    "event": "Austrian Grand Prix",
+    "title": "Decision - McLaren - Right of Review",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "02.07.23 13:42",
+    "note": "review across events (document 57?)",
+    "expected": {
+      "kind": "right_of_review",
+      "doc_number": 57,
+      "decision": null,
+      "links": [
+        {
+          "relation": "reviews",
+          "doc_number": 58,
+          "event": "Canadian Grand Prix"
+        }
+      ],
+      "review": {
+        "outcome": "unchanged"
+      }
+    }
+  },
+  {
+    "id": "2023-austrian-summons-mclaren-review",
+    "season": 2023,
+    "event": "Austrian Grand Prix",
+    "title": "Summons - McLaren - Right of Review Hearing",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "01.07.23 10:27",
+    "note": "summons of a review",
+    "expected": {
+      "kind": "summons",
+      "doc_number": 31,
+      "decision": null,
+      "links": [
+        {
+          "relation": "summons",
+          "doc_number": 58,
+          "event": "Canadian Grand Prix"
+        }
+      ]
+    }
+  },
+  {
+    "id": "2023-austrian-infringement-haas-unsafe-release",
+    "season": 2023,
+    "event": "Austrian Grand Prix",
+    "title": "Infringement - Haas - Unsafe Release of Car 27",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "01.07.23 14:53",
+    "note": "decision against a team; fine (document 41?)",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 41,
+      "decision": {
+        "session": "Sprint Shootout",
+        "cars": [
+          {
+            "car": 27,
+            "driver": "Nico Hulkenberg",
+            "competitor": "MoneyGram Haas F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "fine",
+          "value": 5000,
+          "points": null,
+          "suspended": true
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "34.14a"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 37
+        }
+      ]
+    }
+  },
+  {
+    "id": "2023-austrian-infringement-car-21-parc-ferme",
+    "season": 2023,
+    "event": "Austrian Grand Prix",
+    "title": "Infringement - Car 21 - Changes made during Parc Ferme",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "02.07.23 13:10",
+    "note": "pit lane start candidate",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 55,
+      "decision": {
+        "session": "Qualifying",
+        "cars": [
+          {
+            "car": 21,
+            "driver": "Nyck de Vries",
+            "competitor": "Scuderia AlphaTauri"
+          }
+        ],
+        "penalty": {
+          "type": "pit_lane_start",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "28.2"
+          },
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "40.9"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2023-austrian-decision-aston-martin-protest",
+    "season": 2023,
+    "event": "Austrian Grand Prix",
+    "title": "Decision - Aston Martin Protest",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "02.07.23 19:49",
+    "note": "protest decision",
+    "expected": {
+      "kind": "protest",
+      "doc_number": 73,
+      "decision": null,
+      "links": []
+    }
+  },
+  {
+    "id": "2023-austrian-information-aston-martin-protest",
+    "season": 2023,
+    "event": "Austrian Grand Prix",
+    "title": "Information - Aston Martin Protest",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "02.07.23 18:14",
+    "note": "protest, free text",
+    "expected": {
+      "kind": "other",
+      "doc_number": 71,
+      "decision": null,
+      "links": []
+    }
+  },
+  {
+    "id": "2023-austrian-infringement-car-10-track-limits",
+    "season": 2023,
+    "event": "Austrian Grand Prix",
+    "title": "Infringement - Car 10 - Leaving the track multiple times",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "02.07.23 16:44",
+    "note": "Infringement label in 2023",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 63,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 10,
+            "driver": "Pierre Gasly",
+            "competitor": "BWT Alpine F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 5,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "33.3"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2023-austrian-race-deleted-lap-times",
+    "season": 2023,
+    "event": "Austrian Grand Prix",
+    "title": "Race Deleted Lap Times",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "02.07.23 21:27",
+    "note": "table of cars",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 74,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 1
+          },
+          {
+            "car": 2
+          },
+          {
+            "car": 4
+          },
+          {
+            "car": 10
+          },
+          {
+            "car": 11
+          },
+          {
+            "car": 14
+          },
+          {
+            "car": 16
+          },
+          {
+            "car": 18
+          },
+          {
+            "car": 20
+          },
+          {
+            "car": 21
+          },
+          {
+            "car": 22
+          },
+          {
+            "car": 23
+          },
+          {
+            "car": 27
+          },
+          {
+            "car": 31
+          },
+          {
+            "car": 44
+          },
+          {
+            "car": 55
+          },
+          {
+            "car": 77
+          },
+          {
+            "car": 81
+          }
+        ],
+        "penalty": {
+          "type": "lap_time_deleted",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 2 c)"
+          },
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "33.3"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2023-austrian-infringements-track-limits-neither",
+    "season": 2023,
+    "event": "Austrian Grand Prix",
+    "title": "Infringements - Leaving the track multiple times",
+    "status": "published",
+    "bucket": "neither",
+    "published_at": "02.07.23 21:30",
+    "note": "neither bucket: the text decides",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 75,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 2
+          },
+          {
+            "car": 10
+          },
+          {
+            "car": 21
+          },
+          {
+            "car": 22
+          },
+          {
+            "car": 23
+          },
+          {
+            "car": 31
+          },
+          {
+            "car": 44
+          },
+          {
+            "car": 55
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "33.3"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2023-canadian-infringement-car-4-unsportsmanlike",
+    "season": 2023,
+    "event": "Canadian Grand Prix",
+    "title": "Infringement - Car 4 - Unsportsmanlike Behaviour",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "18.06.23 21:31",
+    "note": "Canada 2023 document 58, reviewed from Austria 2023",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 58,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 4,
+            "driver": "Lando Norris",
+            "competitor": "McLaren F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 5,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Article 12.2.1 l)"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2023-usa-ror-decision-haas",
+    "season": 2023,
+    "event": "United States Grand Prix - Right of Review",
+    "title": "Decision - Haas Right of Review",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "09.11.23 15:58",
+    "note": "review on its own event page",
+    "expected": {
+      "kind": "right_of_review",
+      "doc_number": 73,
+      "decision": null,
+      "links": [
+        {
+          "relation": "reviews",
+          "doc_number": 59
+        },
+        {
+          "relation": "reviews",
+          "doc_number": 66
+        }
+      ],
+      "review": {
+        "outcome": "unchanged"
+      }
+    }
+  },
+  {
+    "id": "2023-usa-infringement-car-44-plank",
+    "season": 2023,
+    "event": "United States Grand Prix",
+    "title": "Infringement - Car 44 - Technical non-compliance (Plank)",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "23.10.23 02:17",
+    "note": "disqualification",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 64,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 44,
+            "driver": "Lewis Hamilton",
+            "competitor": "Mercedes-AMG PETRONAS F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "disqualification",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [],
+        "unsupported_citations": [
+          "Article 3.5.9 e) of the FIA Formula One Technical Regulations"
+        ]
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2024-chinese-infringement-car-14-collision",
+    "season": 2024,
+    "event": "Chinese Grand Prix",
+    "title": "Infringement - Car 14 - Causing a collision",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "20.04.24 08:34",
+    "note": "ISC without FIA; Article 2b",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 40,
+      "decision": {
+        "session": "Sprint",
+        "cars": [
+          {
+            "car": 14,
+            "driver": "Fernando Alonso",
+            "competitor": "Aston Martin Aramco F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 10,
+          "points": 3,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 2 d)"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [],
+      "outcome": {
+        "status": "in_force"
+      }
+    }
+  },
+  {
+    "id": "2024-austrian-doc-71-car-1-collision",
+    "season": 2024,
+    "event": "Austrian Grand Prix",
+    "title": "Doc 71 - Infringement - Car 1 - Causing a collision",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "30.06.24 17:08",
+    "note": "number in the title",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 71,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 1,
+            "driver": "Max Verstappen",
+            "competitor": "Oracle Red Bull Racing"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 10,
+          "points": 2,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 2 d)"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2024-italian-doc-60-car-20-suspension",
+    "season": 2024,
+    "event": "Italian Grand Prix",
+    "title": "Doc 60 - Infringement - Car 20 - Suspension from next Competition",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "01.09.24 17:42",
+    "note": "penalty points to suspension",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 60,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 20,
+            "driver": "Kevin Magnussen",
+            "competitor": "MoneyGram Haas F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "other",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "4.2"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2024-chinese-decision-aston-martin-review",
+    "season": 2024,
+    "event": "Chinese Grand Prix",
+    "title": "Decision - Aston Martin Right of Review",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "05.05.24 01:30",
+    "note": "review",
+    "expected": {
+      "kind": "right_of_review",
+      "doc_number": 80,
+      "decision": null,
+      "links": [
+        {
+          "relation": "reviews",
+          "doc_number": 40
+        },
+        {
+          "relation": "reviews",
+          "doc_number": 41
+        }
+      ],
+      "review": {
+        "outcome": "unchanged"
+      }
+    }
+  },
+  {
+    "id": "2024-usa-doc-78-mclaren-review",
+    "season": 2024,
+    "event": "United States Grand Prix",
+    "title": "Doc 78 - Decision - McLaren - Right of Review",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "24.10.24 17:15",
+    "note": "review rejected",
+    "expected": {
+      "kind": "right_of_review",
+      "doc_number": 78,
+      "decision": null,
+      "links": [
+        {
+          "relation": "reviews",
+          "doc_number": 69
+        }
+      ],
+      "review": {
+        "outcome": "unchanged"
+      }
+    }
+  },
+  {
+    "id": "2024-azerbaijan-doc-42-car-10-fuel-flow",
+    "season": 2024,
+    "event": "Azerbaijan Grand Prix",
+    "title": "Doc 42 - Infringement - Car 10 - Technical non-compliance (Fuel Flow Mass)",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "14.09.24 19:01",
+    "note": "disqualification from qualifying",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 42,
+      "decision": {
+        "session": "Qualifying",
+        "cars": [
+          {
+            "car": 10,
+            "driver": "Pierre Gasly",
+            "competitor": "BWT Alpine F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "disqualification",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [],
+        "unsupported_citations": [
+          "Article 5.2.3 of the FIA Formula One Technical Regulations"
+        ]
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 38
+        }
+      ]
+    }
+  },
+  {
+    "id": "2024-dutch-doc-21-car-23-unsafe-release",
+    "season": 2024,
+    "event": "Dutch Grand Prix",
+    "title": "Doc 21 - Infringement - Car 23 - Unsafe release",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "23.08.24 18:05",
+    "note": "fine to the team, not suspended",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 21,
+      "decision": {
+        "session": "Practice 2",
+        "cars": [
+          {
+            "car": 23,
+            "driver": "Alexander Albon",
+            "competitor": "Williams Racing"
+          }
+        ],
+        "penalty": {
+          "type": "fine",
+          "value": 5000,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "34.14a"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 17
+        },
+        {
+          "relation": "decides",
+          "doc_number": 18
+        }
+      ]
+    }
+  },
+  {
+    "id": "2024-belgian-recalled-doc-17",
+    "season": 2024,
+    "event": "Belgian Grand Prix",
+    "title": "Recalled - Doc 17 - Infringement - Car 1 - Pit Lane Speeding",
+    "status": "recalled",
+    "bucket": "recalled",
+    "published_at": "26.07.24 15:01",
+    "note": "recalled entry",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 17,
+      "decision": null,
+      "links": []
+    }
+  },
+  {
+    "id": "2025-dutch-doc-45-car-55-collision",
+    "season": 2025,
+    "event": "Dutch Grand Prix",
+    "title": "Doc 45 - Infringement - Car 55 - Causing a Collision with Car 30",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "31.08.25 16:50",
+    "note": "the decision rescinded by doc 64",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 45,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 55,
+            "driver": "Carlos Sainz",
+            "competitor": "Atlassian Williams Racing"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 10,
+          "points": 2,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 2 d)"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [],
+      "outcome": {
+        "status": "rescinded",
+        "by_doc_number": 64
+      }
+    }
+  },
+  {
+    "id": "2025-australian-doc-43-car-12-unsafe-release",
+    "season": 2025,
+    "event": "Australian Grand Prix",
+    "title": "Doc 43 - Infringement - Car 12 - Unsafe release",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "16.03.25 08:23",
+    "note": "removed by review doc 47",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 43,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 12,
+            "driver": "Andrea Kimi Antonelli",
+            "competitor": "Mercedes-AMG PETRONAS F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 5,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "34.14a"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [],
+      "outcome": {
+        "status": "rescinded",
+        "by_doc_number": 47
+      }
+    }
+  },
+  {
+    "id": "2025-dutch-doc-53-car-12-collision",
+    "season": 2025,
+    "event": "Dutch Grand Prix",
+    "title": "Doc 53 - Infringement - Car 12 - Causing a Collision with Car 16",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "31.08.25 19:12",
+    "note": "decision later rescinded?",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 53,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 12,
+            "driver": "Kimi Antonelli",
+            "competitor": "Mercedes-AMG PETRONAS F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 10,
+          "points": 2,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 2 d)"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [],
+      "outcome": {
+        "status": "in_force"
+      }
+    }
+  },
+  {
+    "id": "2025-dutch-doc-62-summons-williams-review",
+    "season": 2025,
+    "event": "Dutch Grand Prix",
+    "title": "Doc 62 - Summons - Williams - Right of Review",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "10.09.25 17:14",
+    "note": "summons of a review",
+    "expected": {
+      "kind": "summons",
+      "doc_number": 62,
+      "decision": null,
+      "links": [
+        {
+          "relation": "summons",
+          "doc_number": 45
+        }
+      ]
+    }
+  },
+  {
+    "id": "2025-dutch-doc-64-williams-review",
+    "season": 2025,
+    "event": "Dutch Grand Prix",
+    "title": "Doc 64 - Decision - Williams Petition for Right of Review",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "13.09.25 14:35",
+    "note": "review: rescinded",
+    "expected": {
+      "kind": "right_of_review",
+      "doc_number": 64,
+      "decision": null,
+      "links": [
+        {
+          "relation": "reviews",
+          "doc_number": 45
+        }
+      ],
+      "review": {
+        "outcome": "rescinded"
+      }
+    }
+  },
+  {
+    "id": "2025-dutch-doc-54-race-deleted-lap-times",
+    "season": 2025,
+    "event": "Dutch Grand Prix",
+    "title": "Doc 54 - Race Deleted Lap Times",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "31.08.25 19:30",
+    "note": "two codes in one field",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 54,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 10
+          },
+          {
+            "car": 14
+          },
+          {
+            "car": 16
+          },
+          {
+            "car": 27
+          },
+          {
+            "car": 43
+          },
+          {
+            "car": 55
+          },
+          {
+            "car": 63
+          }
+        ],
+        "penalty": {
+          "type": "lap_time_deleted",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 2 c)"
+          },
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "33.3"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2025-dutch-doc-52-car-12-pit-speeding",
+    "season": 2025,
+    "event": "Dutch Grand Prix",
+    "title": "Doc 52 - Decision - Car 12 - Pit Lane Speeding",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "31.08.25 19:11",
+    "note": "decision",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 52,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 12,
+            "driver": "Kimi Antonelli",
+            "competitor": "Mercedes-AMG PETRONAS F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 5,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "34.7"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2025-dutch-doc-57-car-44-yellow",
+    "season": 2025,
+    "event": "Dutch Grand Prix",
+    "title": "Doc 57 - Infringement - Car 44 - Failing to slow for yellow flags",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "31.08.25 20:22",
+    "note": "grid drop candidate",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 57,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 44,
+            "driver": "Lewis Hamilton",
+            "competitor": "Scuderia Ferrari HP"
+          }
+        ],
+        "penalty": {
+          "type": "grid_drop",
+          "value": 5,
+          "points": 2,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix H, Article 2.5.5 b)"
+          },
+          {
+            "code": "F1_SPORTING_REGULATIONS",
+            "ref": "44.1"
+          }
+        ],
+        "unsupported_citations": [
+          "Race Director's Event Notes (item 1, document 5)"
+        ]
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 46
+        }
+      ]
+    }
+  },
+  {
+    "id": "2025-bahrain-doc-55-car-27-plank",
+    "season": 2025,
+    "event": "Bahrain Grand Prix",
+    "title": "Doc 55 - Infringement - Car 27 - Technical non-compliance (Plank Assembly)",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "13.04.25 21:06",
+    "note": "disqualification",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 55,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 27,
+            "driver": "Nico Hulkenberg",
+            "competitor": "Stake F1 Team Kick Sauber"
+          }
+        ],
+        "penalty": {
+          "type": "disqualification",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [],
+        "unsupported_citations": [
+          "Article 3.5.9 e) of the FIA Formula One Technical Regulations"
+        ]
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 52
+        }
+      ]
+    }
+  },
+  {
+    "id": "2025-australian-doc-47-mercedes-review",
+    "season": 2025,
+    "event": "Australian Grand Prix",
+    "title": "Doc 47 - Decision - Mercedes Right of Review",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "16.03.25 09:46",
+    "note": "review",
+    "expected": {
+      "kind": "right_of_review",
+      "doc_number": 47,
+      "decision": null,
+      "links": [
+        {
+          "relation": "reviews",
+          "doc_number": 43
+        }
+      ],
+      "review": {
+        "outcome": "rescinded"
+      }
+    }
+  },
+  {
+    "id": "2025-las-vegas-recalled-doc-56",
+    "season": 2025,
+    "event": "Las Vegas Grand Prix",
+    "title": "Recalled - Doc 56 - Infringement - Car 81 - Technical non-conformity (Plank Assembly)",
+    "status": "recalled",
+    "bucket": "recalled",
+    "published_at": "23.11.25 10:45",
+    "note": "recalled, replaced by doc 58",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 56,
+      "decision": null,
+      "links": []
+    }
+  },
+  {
+    "id": "2025-las-vegas-doc-58-car-81-plank",
+    "season": 2025,
+    "event": "Las Vegas Grand Prix",
+    "title": "Doc 58 - Infringement - Car 81 - Technical non-conformity (Plank Assembly) (Corrected)",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "23.11.25 11:01",
+    "note": "corrected document",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 58,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 81,
+            "driver": "Oscar Piastri",
+            "competitor": "McLaren Formula 1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "disqualification",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [],
+        "unsupported_citations": [
+          "Article 3.5.9 of the FIA Formula One Technical Regulations"
+        ]
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 54
+        }
+      ]
+    }
+  },
+  {
+    "id": "2026-sao-paulo-doc-80-car-12-unsafe-release",
+    "season": 2026,
+    "event": "São Paulo Grand Prix",
+    "title": "Doc 80 - Infringement - Car 12 - Unsafe release",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "08.11.26 22:33",
+    "note": "spike; B1.6.2a",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 80,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 12,
+            "driver": "Kimi Antonelli",
+            "competitor": "Mercedes-AMG PETRONAS F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 5,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_REGULATIONS",
+            "ref": "B1.6.2a"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 68
+        },
+        {
+          "relation": "decides",
+          "doc_number": 69
+        }
+      ]
+    }
+  },
+  {
+    "id": "2026-sao-paulo-doc-79-car-16-collision",
+    "season": 2026,
+    "event": "São Paulo Grand Prix",
+    "title": "Doc 79 - Infringement - Car 16 - Causing a collision",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "08.11.26 22:20",
+    "note": "spike",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 79,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 16,
+            "driver": "Charles Leclerc",
+            "competitor": "Scuderia Ferrari HP"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 5,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 2 d)"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 72
+        },
+        {
+          "relation": "decides",
+          "doc_number": 73
+        }
+      ]
+    }
+  },
+  {
+    "id": "2026-singapore-doc-54-car-11-collision",
+    "season": 2026,
+    "event": "Singapore Grand Prix",
+    "title": "Doc 54 - Decision - Car 11 - Causing a collision with Car 18",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "10.10.26 15:09",
+    "note": "spike",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 54,
+      "decision": {
+        "session": "Sprint",
+        "cars": [
+          {
+            "car": 11,
+            "driver": "Sergio Perez",
+            "competitor": "Cadillac Formula 1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "no_further_action",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 2 d)"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 42
+        },
+        {
+          "relation": "decides",
+          "doc_number": 43
+        }
+      ]
+    }
+  },
+  {
+    "id": "2026-monaco-doc-73-car-10-pit-speeding",
+    "season": 2026,
+    "event": "Monaco Grand Prix",
+    "title": "Doc 73 - Infringement - Car 10 - Pit lane speeding",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "07.06.26 18:26",
+    "note": "reviewed by Monaco 99",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 73,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 10,
+            "driver": "Pierre Gasly",
+            "competitor": "BWT Alpine F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 5,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_REGULATIONS",
+            "ref": "B1.6.3a"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [],
+      "outcome": {
+        "status": "rescinded",
+        "by_doc_number": 99
+      }
+    }
+  },
+  {
+    "id": "2026-monaco-doc-75-car-10-pit-speeding",
+    "season": 2026,
+    "event": "Monaco Grand Prix",
+    "title": "Doc 75 - Infringement - Car 10 - Pit lane speeding",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "07.06.26 18:27",
+    "note": "reviewed by Monaco 99",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 75,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 10,
+            "driver": "Pierre Gasly",
+            "competitor": "BWT Alpine F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 5,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_REGULATIONS",
+            "ref": "B1.6.3a"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [],
+      "outcome": {
+        "status": "rescinded",
+        "by_doc_number": 99
+      }
+    }
+  },
+  {
+    "id": "2026-monaco-doc-86-car-11-practice-start",
+    "season": 2026,
+    "event": "Monaco Grand Prix",
+    "title": "Doc 86 - Infringement - Car 11 - Failing to follow Race Directors Event Notes - Practice starts",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "07.06.26 19:42",
+    "note": "reprimand candidate",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 86,
+      "decision": {
+        "session": "Reconnaissance Laps",
+        "cars": [
+          {
+            "car": 11,
+            "driver": "Sergio Perez",
+            "competitor": "Cadillac Formula 1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "reprimand",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Article 12.2.1 i)"
+          }
+        ],
+        "unsupported_citations": [
+          "Race Director's Event Note (item 13.6, document 48)"
+        ]
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2026-monaco-doc-87-race-deleted-lap-times",
+    "season": 2026,
+    "event": "Monaco Grand Prix",
+    "title": "Doc 87 - Infringement - Race Deleted Lap Times",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "07.06.26 19:56",
+    "note": "table of cars, 2026",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 87,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 1
+          },
+          {
+            "car": 5
+          },
+          {
+            "car": 6
+          },
+          {
+            "car": 11
+          },
+          {
+            "car": 12
+          },
+          {
+            "car": 14
+          },
+          {
+            "car": 16
+          },
+          {
+            "car": 18
+          },
+          {
+            "car": 23
+          },
+          {
+            "car": 27
+          },
+          {
+            "car": 41
+          },
+          {
+            "car": 43
+          },
+          {
+            "car": 55
+          },
+          {
+            "car": 87
+          }
+        ],
+        "penalty": {
+          "type": "lap_time_deleted",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "ISC",
+            "ref": "Appendix L, Chapter IV, Article 2 c)"
+          },
+          {
+            "code": "F1_REGULATIONS",
+            "ref": "B1.8.6"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2026-monaco-doc-93-car-63-serve-penalty",
+    "season": 2026,
+    "event": "Monaco Grand Prix",
+    "title": "DOC 93 - Infringement - Car 63 - Failing to serve time penalty correctly",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "10.06.26 22:30",
+    "note": "B1.9.6b.iii",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 93,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 63,
+            "driver": "George Russell",
+            "competitor": "Mercedes-AMG PETRONAS F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "drive_through",
+          "value": null,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_REGULATIONS",
+            "ref": "B1.9.6b.iii"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": []
+    }
+  },
+  {
+    "id": "2026-monaco-doc-94-summons-car-10-review",
+    "season": 2026,
+    "event": "Monaco Grand Prix",
+    "title": "DOC 94 - Summons - Car 10 - Right of Review (Document 73)",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "10.06.26 22:30",
+    "note": "summons naming a document",
+    "expected": {
+      "kind": "summons",
+      "doc_number": 94,
+      "decision": null,
+      "links": [
+        {
+          "relation": "summons",
+          "doc_number": 73
+        }
+      ]
+    }
+  },
+  {
+    "id": "2026-monaco-doc-98-alpine-review",
+    "season": 2026,
+    "event": "Monaco Grand Prix",
+    "title": "DOC 98 - Decision - Alpine Right of Review",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "11.06.26 14:15",
+    "note": "admits the review",
+    "expected": {
+      "kind": "right_of_review",
+      "doc_number": 98,
+      "decision": null,
+      "links": [
+        {
+          "relation": "admits_review",
+          "doc_number": 73
+        },
+        {
+          "relation": "admits_review",
+          "doc_number": 75
+        }
+      ],
+      "review": {
+        "outcome": "admission"
+      }
+    }
+  },
+  {
+    "id": "2026-monaco-doc-99-car-10",
+    "season": 2026,
+    "event": "Monaco Grand Prix",
+    "title": "DOC 99 - Decision - Car 10",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "12.06.26 14:15",
+    "note": "review result",
+    "expected": {
+      "kind": "right_of_review",
+      "doc_number": 99,
+      "decision": null,
+      "links": [
+        {
+          "relation": "reviews",
+          "doc_number": 73
+        },
+        {
+          "relation": "reviews",
+          "doc_number": 75
+        }
+      ],
+      "review": {
+        "outcome": "rescinded",
+        "via": "override",
+        "note": "the text says both 'rescind' and 'amended', so the rules report it"
+      }
+    }
+  },
+  {
+    "id": "2026-monaco-recalled-doc-103",
+    "season": 2026,
+    "event": "Monaco Grand Prix",
+    "title": "Recalled - DOC 103 - Mercedes - Withdrawal Right of Review",
+    "status": "recalled",
+    "bucket": "recalled",
+    "published_at": "19.06.26 12:15",
+    "note": "recalled entry",
+    "expected": {
+      "kind": "right_of_review",
+      "doc_number": 103,
+      "decision": null,
+      "links": []
+    }
+  },
+  {
+    "id": "2026-monaco-doc-104-mercedes-withdrawal",
+    "season": 2026,
+    "event": "Monaco Grand Prix",
+    "title": "DOC 104 - Mercedes - Withdrawal Right of Review",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "19.06.26 12:30",
+    "note": "neither or stewards: withdrawal",
+    "expected": {
+      "kind": "other",
+      "doc_number": 104,
+      "decision": null,
+      "links": []
+    }
+  },
+  {
+    "id": "2026-abu-dhabi-doc-62-car-1-track",
+    "season": 2026,
+    "event": "Abu Dhabi Grand Prix",
+    "title": "Doc 62 - Infringement - Car 1 - Leaving the track and gaining an advantage",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "06.12.26 18:35",
+    "note": "reviewed by doc 67",
+    "expected": {
+      "kind": "decision",
+      "doc_number": 62,
+      "decision": {
+        "session": "Race",
+        "cars": [
+          {
+            "car": 1,
+            "driver": "Lando Norris",
+            "competitor": "McLaren Mastercard F1 Team"
+          }
+        ],
+        "penalty": {
+          "type": "time_penalty",
+          "value": 5,
+          "points": null,
+          "suspended": false
+        },
+        "citations": [
+          {
+            "code": "F1_REGULATIONS",
+            "ref": "B1.8.6"
+          }
+        ],
+        "unsupported_citations": []
+      },
+      "links": [
+        {
+          "relation": "decides",
+          "doc_number": 57
+        },
+        {
+          "relation": "decides",
+          "doc_number": 58
+        }
+      ],
+      "outcome": {
+        "status": "in_force"
+      }
+    }
+  },
+  {
+    "id": "2026-abu-dhabi-doc-67-mclaren-review",
+    "season": 2026,
+    "event": "Abu Dhabi Grand Prix",
+    "title": "DOC 67 - Decision - McLaren Right of Review (Document 62)",
+    "status": "published",
+    "bucket": "stewards",
+    "published_at": "12.12.26 09:15",
+    "note": "review result",
+    "expected": {
+      "kind": "right_of_review",
+      "doc_number": 67,
+      "decision": null,
+      "links": [
+        {
+          "relation": "reviews",
+          "doc_number": 62
+        }
+      ],
+      "review": {
+        "outcome": "unchanged"
+      }
+    }
+  }
+]
