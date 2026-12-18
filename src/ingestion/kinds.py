@@ -60,6 +60,12 @@ _TITLE_RULES = [  # first match wins
 ]
 _REVIEW_TEXT = re.compile(r"right of review|petition (?:for|of) review|article 14\.1", re.I)
 _SUMMONS_TEXT = re.compile(r"required to (?:report|attend)[^.]{0,40}\bstewards\b", re.I)
+# a report to the stewards (technical delegate, race director): never a decision, whatever its title
+_REPORT_TEXT = re.compile(
+    r"referring this matter to the Stewards|Technical Delegate.s Report|"
+    r"From The FIA Formula 1 Technical Delegate",
+    re.I,
+)
 _PROTEST_TEXT = re.compile(r"\bprotest (?:was|has been) lodged|\bhaving received a protest\b", re.I)
 
 
@@ -82,6 +88,8 @@ def kind_from_title(title: str) -> str | None:
 def kind_from_text(text: str) -> str:
     if has_decision_template(text):
         return DECISION
+    if _REPORT_TEXT.search(text):
+        return OTHER
     if _SUMMONS_TEXT.search(text):
         return SUMMONS
     if _REVIEW_TEXT.search(text):
@@ -98,6 +106,9 @@ def classify(title: str, text: str | None) -> str:
     by_title = kind_from_title(title)
     if not text or not text.strip():
         return by_title or UNKNOWN
-    if by_title == DECISION and not has_decision_template(text) and _REVIEW_TEXT.search(text):
-        return REVIEW
+    if by_title == DECISION and not has_decision_template(text):
+        if _REPORT_TEXT.search(text):
+            return OTHER  # "Car 6 - Alleged Race suspension infringement" (Monaco 2026 doc 81)
+        if _REVIEW_TEXT.search(text):
+            return REVIEW
     return by_title or kind_from_text(text)

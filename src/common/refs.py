@@ -24,7 +24,7 @@ CODES = (F1_REGULATIONS, F1_SPORTING_REGULATIONS, ISC, GUIDELINES)
 # An article number, then an optional letter (`a`, `a)`, `(a)`, `.a`) and an optional roman
 # numeral after the letter (`.iii`, ` iii)`, `(iii)`). A letter is never followed by another
 # letter, so the `a` of "and" is not taken.
-NUMBER = r"B?\d+(?:\.\d+)*"
+NUMBER = r"[A-F]?\d+(?:\.\d+)*"  # 2026: a section letter, B1.6.2
 LETTER = r"(?:\.?\s*\(?\s*([a-z])\s*\)|\.?\s*([a-z])(?![a-z]))"
 ROMAN = r"(?:\.([ivx]+)(?![a-z])|\s*\(?\s*([ivx]+)\s*\))"
 ARTICLE = rf"({NUMBER})(?:{LETTER}(?:{ROMAN})?)?"

@@ -83,3 +83,9 @@ def test_citations_of_every_fixture_decision(fixture):
     result = parse_citations(parse_decision(fixture_text(fixture["id"]).norm).get("infringement"))
     assert result.citations == [(c["code"], c["ref"]) for c in expected["citations"]]
     assert result.unsupported == expected.get("unsupported_citations", [])
+
+
+def test_sections_of_the_f1_regulations_other_than_b_are_reported():
+    result = parse_citations("Breach of Article C9.3 of the FIA F1 Regulations.")
+    assert result.citations == []
+    assert result.unsupported == ["Article C9.3 of the FIA F1 Regulations"]

@@ -220,3 +220,12 @@ def test_outcome_status_of_the_fixture_decisions():
         assert got == expected["status"], fixture["id"]
         if "by_doc_number" in expected:
             assert FIXTURES[by]["expected"]["doc_number"] == expected["by_doc_number"]
+
+
+def test_a_summons_cites_a_decision_not_the_event_notes():
+    text = (
+        "Document 76\nThe driver is required to report to the Stewards at 18:00.\n"
+        "Reason Alleged breach of Article 12.2.1.i of the International Sporting Code - "
+        "non-compliance with Race Director’s Event Note (item 13.6, document 48)."
+    )
+    assert links_of("summons", text, 76, "Monaco Grand Prix") == []

@@ -5,8 +5,8 @@ of the ..."). A clause takes its code from the code named in it, or from the nex
 names one ("Appendix L Ch IV Art 1, Appendix H 2.5.4.1.b of the FIA International Sporting Code"
 is one clause; "Article 28.2 and 40.9" stays in one clause). Every reference of a clause is
 written by `src.common.refs.canonical`. A clause of a code outside the list (technical or
-financial regulations, event notes) is not a citation: it is returned as unsupported, for the
-report.
+financial regulations, event notes, a section of the F1 Regulations other than B), or one whose
+reference cannot be read, is not a citation: it is returned as unsupported, for the report.
 """
 
 import re
@@ -69,11 +69,13 @@ def parse_citations(infringement: str) -> Citations:
     result = Citations()
     for clause, code in zip(clauses, codes, strict=True):
         found = _refs(code, clause) if code else []
+        if code == refs.F1_REGULATIONS and any(not ref.startswith("B") for ref in found):
+            found = []  # only Section B (sporting) is the F1_REGULATIONS code: C9.3 is technical
         if found:
             result.citations += [
                 (code, ref) for ref in found if (code, ref) not in result.citations
             ]
-        elif code is None or (code is False and _LIST.search(clause)):
+        elif code is not False or _LIST.search(clause):
             text = _LEAD.sub("", clause).replace("’", "'").strip().rstrip(".")
             result.unsupported.append(text)
     return result

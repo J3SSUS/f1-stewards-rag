@@ -27,6 +27,7 @@ _NEW_ELEMENT = re.compile(
 )
 
 _SUMMONED = re.compile(r"summon\w*\s*\([^)]*\)", re.I)
+_ITEM = re.compile(r"\(item\s[^)]*\)", re.I)  # "(item 13.6, document 48)" of the event notes
 _HEADER = re.compile(r"^.*\bDocument\s+\d+\s*$", re.M)
 _CITE = re.compile(r"\bdocuments?\s*(?:numbers?|numbered|no\.?)?\s*(\d{1,3})\b", re.I)
 _MORE = re.compile(r"\s*(?:,|&|and)\s*(?:numbers?\s+)?(\d{1,3})\b(?!\.\d)", re.I)
@@ -43,7 +44,7 @@ class Citation:
 
 
 def _clean(text: str, own_number: int | None) -> str:
-    text = _HEADER.sub("", _SUMMONED.sub("", text))
+    text = _HEADER.sub("", _ITEM.sub("", _SUMMONED.sub("", text)))
     if own_number is not None:
         text = re.sub(rf"\bDocument\s+{own_number}\b(?!\s*(?:,|and|&))", "", text)
     return text
@@ -55,12 +56,19 @@ def _sentence(text: str, start: int, end: int) -> str:
     return text[(before[-1] if before else 0) : (after.start() if after else len(text))]
 
 
-def cited_documents(text: str, own_number: int | None = None) -> Citation | None:
-    """The first decision(s) a review, summons or notice cites, with the event if another one."""
+def cited_documents(
+    text: str, own_number: int | None = None, decision_only: bool = False
+) -> Citation | None:
+    """The first decision(s) a review, summons or notice cites, with the event if another one.
+    With `decision_only`, a citation counts only if its sentence speaks of a decision."""
     text = _clean(text, own_number)
     for match in _CITE.finditer(text):
         number = int(match.group(1))
         if number == own_number:
+            continue
+        if decision_only and not re.search(
+            r"\bdecision", _sentence(text, match.start(), match.end()), re.I
+        ):
             continue
         numbers = [number]
         pos = match.end()

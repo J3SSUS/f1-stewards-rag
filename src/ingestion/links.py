@@ -80,7 +80,7 @@ def _other_event(citation, event: str, sponsor_words) -> str | None:
 
 
 def _cited(relation, text, own_number, event, sponsor_words) -> list[Link]:
-    citation = cited_documents(text, own_number)
+    citation = cited_documents(text, own_number, decision_only=relation == SUMMONS)
     if not citation:
         return []
     other = _other_event(citation, event, sponsor_words)

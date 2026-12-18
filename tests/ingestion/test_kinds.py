@@ -110,3 +110,12 @@ def test_without_text_the_title_decides():
 def test_kind_of_every_fixture_document(fixture):
     text = None if fixture["status"] == "recalled" else fixture_text(fixture["id"]).norm
     assert classify(fixture["title"], text) == fixture["expected"]["kind"]
+
+
+def test_a_report_of_the_technical_delegate_is_other_whatever_its_title():
+    report = (
+        "Technical Delegate’s Report\nmechanics were working on car number 6.\n"
+        "I am referring this matter to the Stewards for their consideration."
+    )
+    assert classify("Doc 81 - Car 6 - Alleged Race suspension infringement", report) == "other"
+    assert classify("Doc 41 - Car 01; CDS not functioning", report) == "other"
