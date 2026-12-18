@@ -37,11 +37,11 @@
     },
     {
       "title": "Doc 39 - Post-Race Procedure",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 38 - Pre-Race Procedure",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 37 - Final Starting Grid",
@@ -109,7 +109,7 @@
     },
     {
       "title": "Doc 21 - Race Director's Note - SC2-SC1 Time",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 20 - P2 Classification",
@@ -177,7 +177,7 @@
     },
     {
       "title": "Doc 4 - Car Display Procedure",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 3 - Event Notes - Circuit Map, Pit Lane Drawing and Red Zones",

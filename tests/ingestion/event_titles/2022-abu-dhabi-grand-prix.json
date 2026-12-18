@@ -41,11 +41,11 @@
     },
     {
       "title": "Post-Race Procedure",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Pre-Race Procedure",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Final Starting Grid",
@@ -105,11 +105,11 @@
     },
     {
       "title": "Race Director's Note - P3 Tyres",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Race Director's Note - SC2 - SC1 Time",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "P2 Classification",
@@ -149,7 +149,7 @@
     },
     {
       "title": "Car Display Procedure",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Event Notes - Circuit Map, Pit Lane Drawing and Red Zone",

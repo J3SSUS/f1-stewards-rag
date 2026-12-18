@@ -169,11 +169,11 @@
     },
     {
       "title": "Doc 66 - Post-Race Procedure",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 65 - Pre-Race Procedure",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 64 - Provisional Starting Grid",
@@ -197,7 +197,7 @@
     },
     {
       "title": "Doc 59 - Covers-on time",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 58 - Infringement - Qualifying Deleted Lap Times",
@@ -241,7 +241,7 @@
     },
     {
       "title": "Doc 48 - Race Director's Competition Notes V3",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 47 - Free Practice 3 Classification",
@@ -277,7 +277,7 @@
     },
     {
       "title": "Doc 39 - Race Director Notes - SC2 - SC1 Times",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 38 - Infringement - Free Practice 2 Deleted Lap Times - Double Yellow Flags",
@@ -401,7 +401,7 @@
     },
     {
       "title": "Doc 8 - Car Display Procedure",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 7 - Competition Notes - Circuit Map, Pit Lane Drawing, Emergency Exits Map and Red Zone",
@@ -409,11 +409,11 @@
     },
     {
       "title": "Doc 6 - Race Director's Competition Notes V2",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 5 - Race Director's Competition Notes",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 4 - Power Unit Information",
@@ -421,7 +421,7 @@
     },
     {
       "title": "Doc 3 - Competition Notes - Pirelli Preview",
-      "bucket": "neither"
+      "bucket": "not_stewards"
     },
     {
       "title": "Doc 2 - Curfew Period (Tyre Preparation)",
