@@ -13,27 +13,17 @@ downloaded again, and two requests to fia.com are never less than `delay_seconds
 
 import argparse
 import json
-import re
 import sys
-import time
-import unicodedata
-from collections.abc import Callable
 from pathlib import Path
-from urllib.parse import unquote, urlparse
 
+import httpx
 from pydantic import BaseModel
 
-from src.common.config import CONFIG_DIR, ROOT, load_json_config
+from src.common.config import ROOT
+from src.ingestion.fetch import Fetcher, NotAPdf, load_config
 
 CORPUS = ROOT / "tests" / "ingestion" / "corpus.json"
 URLS = ROOT / "tests" / "ingestion" / "corpus_urls.local.json"
-
-
-class IngestionConfig(BaseModel):
-    delay_seconds: float
-    user_agent: str
-    seasons: list[int]
-    cache_dir: str
 
 
 class Fixture(BaseModel):
@@ -44,41 +34,6 @@ class Fixture(BaseModel):
     event: str
     title: str
     status: str = "published"  # published | recalled
-
-
-def event_slug(event: str) -> str:
-    """`2023 Austrian Grand Prix` -> `austrian-grand-prix`; accents and the season removed."""
-    text = unicodedata.normalize("NFKD", event).encode("ascii", "ignore").decode()
-    text = re.sub(r"^\d{4}\s+", "", text.strip().lower())
-    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
-
-
-def cache_path(cache_dir: Path, season: int, event: str, url: str) -> Path:
-    """Where the file of `url` is kept: the original file name, under season and event."""
-    name = unquote(Path(urlparse(url).path).name)
-    if not name or "/" in name or name.startswith("."):
-        raise ValueError(f"Cannot take a file name from {url}")
-    return cache_dir / str(season) / event_slug(event) / name
-
-
-class Throttle:
-    """Makes every call to `wait` return at least `delay` seconds after the previous one."""
-
-    def __init__(
-        self,
-        delay: float,
-        clock: Callable[[], float] = time.monotonic,
-        sleep: Callable[[float], None] = time.sleep,
-    ):
-        self.delay, self.clock, self.sleep = delay, clock, sleep
-        self.last: float | None = None
-
-    def wait(self) -> None:
-        if self.last is not None:
-            remaining = self.delay - (self.clock() - self.last)
-            if remaining > 0:
-                self.sleep(remaining)
-        self.last = self.clock()
 
 
 def load_fixtures(path: Path = CORPUS) -> list[Fixture]:
@@ -96,50 +51,39 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="list what would be downloaded")
     args = parser.parse_args(argv)
 
-    config = load_json_config("ingestion", IngestionConfig, CONFIG_DIR)
-    cache_dir = ROOT / config.cache_dir
     fixtures = [f for f in load_fixtures() if f.status == "published"]
     urls = load_urls()
-
     missing = [f.id for f in fixtures if f.id not in urls]
     if missing:
         print(f"No URL for: {', '.join(missing)}", file=sys.stderr)
         return 1
 
-    pending = []
-    for fixture in fixtures:
-        path = cache_path(cache_dir, fixture.season, fixture.event, urls[fixture.id])
-        if not path.is_file():
-            pending.append((fixture, path))
-    print(f"{len(fixtures) - len(pending)} cached, {len(pending)} to download")
-    if args.dry_run or not pending:
-        for fixture, path in pending:
-            print(f"  {fixture.id} -> {path.relative_to(ROOT)}")
+    config = load_config()
+    if args.dry_run:
+        from src.ingestion.fetch import cache_path
+
+        cache_dir = ROOT / config.cache_dir
+        pending = [
+            f
+            for f in fixtures
+            if not cache_path(cache_dir, f.season, f.event, urls[f.id]).is_file()
+        ]
+        print(f"{len(fixtures) - len(pending)} cached, {len(pending)} to download")
+        for fixture in pending:
+            print(f"  {fixture.id}")
         return 0
 
-    import httpx  # only when downloading
-    import truststore
-
-    truststore.inject_into_ssl()
-    throttle, failed = Throttle(config.delay_seconds), 0
-    headers = {"User-Agent": config.user_agent}
-    with httpx.Client(headers=headers, timeout=30, follow_redirects=True) as client:
-        for fixture, path in pending:
-            throttle.wait()
-            try:
-                response = client.get(urls[fixture.id])
-                response.raise_for_status()
-                if "pdf" not in response.headers.get("content-type", ""):
-                    raise ValueError(f"not a PDF: {response.headers.get('content-type')}")
-            except (httpx.HTTPError, ValueError) as error:
-                failed += 1
-                print(f"FAIL {fixture.id}: {error}", file=sys.stderr)
-                continue
-            path.parent.mkdir(parents=True, exist_ok=True)
-            partial = path.with_suffix(path.suffix + ".part")
-            partial.write_bytes(response.content)
-            partial.replace(path)
+    fetcher, failed = Fetcher(config), 0
+    for fixture in fixtures:
+        try:
+            pdf = fetcher.pdf(fixture.season, fixture.event, urls[fixture.id])
+        except (httpx.HTTPError, NotAPdf) as error:
+            failed += 1
+            print(f"FAIL {fixture.id}: {error}", file=sys.stderr)
+            continue
+        if pdf.downloaded:
             print(f"OK   {fixture.id}")
+    print(f"{fetcher.requests} requests, {failed} failed")
     return 1 if failed else 0
 
 
