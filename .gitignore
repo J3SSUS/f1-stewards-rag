@@ -24,3 +24,5 @@ BACKLOG.md
 skills*
 # Local working notes (FIA links and other material that must not be published)
 docs/local/
+# URLs of the fixture documents: kept local, like docs/local/ (spec 02)
+tests/ingestion/*.local.json
