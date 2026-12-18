@@ -122,6 +122,14 @@ class EventMatcher:
     def _key(self, name: str) -> str:
         return normalise_event_name(name, self.sponsors)
 
+    def ambiguous(self, season: int, fia_name: str) -> bool:
+        """The name fits several events (repeated tests): `match` needs `near`."""
+        key = self._key(fia_name)
+        found = self.by_key.get((season, key)) or self.by_key.get(
+            (season, self._key(self.aliases.get(key, ""))), []
+        )
+        return len(found) > 1
+
     def match(self, season: int, fia_name: str, near: date | None = None) -> Event | None:
         """The event of `fia_name` in `season`, or None (and the page is reported).
 

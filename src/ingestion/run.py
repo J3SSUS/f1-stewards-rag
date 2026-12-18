@@ -1,0 +1,365 @@
+"""Ingestion commands (spec 02).
+
+    uv run python -m src.ingestion.run backfill --from 2022-01-01 --to 2026-12-31 \\
+        [--event "Monaco Grand Prix"] [--dry-run]
+    uv run python -m src.ingestion.run reparse [--failed-only] [--season 2023]
+
+`backfill` loads the FastF1 calendar, reads the FIA season and event pages, downloads the
+stewards' documents that are not stored yet and parses them, one transaction per document.
+Running it again resumes it: stored URLs are not downloaded. `reparse` rebuilds every parse from
+`raw_text` in the database, never from fia.com, and keeps `decision_id`.
+
+Both write one `ingestion_runs` row and a report in `data/reports/run-<run_id>.json`. They connect
+with `DATABASE_URL` and refuse the URLs of `rag_reader` and `rag_writer`.
+"""
+
+import argparse
+import hashlib
+import json
+import sys
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+from psycopg.conninfo import conninfo_to_dict
+
+from src.common.config import ROOT, Settings
+from src.ingestion import fia_site, store
+from src.ingestion.citations import parse_citations
+from src.ingestion.events import (
+    Event,
+    EventMatcher,
+    load_aliases,
+    load_events,
+    normalise_event_name,
+    schedule_from_fastf1,
+    store_events,
+)
+from src.ingestion.fetch import Fetcher, load_config
+from src.ingestion.kinds import NOT_STEWARDS, classify, title_bucket
+from src.ingestion.links import Review, links_of, load_overrides, outcomes, read_review, settle
+from src.ingestion.parsers.decision import ParseError, doc_number, parse_decision
+from src.ingestion.penalties import parse_penalty
+from src.ingestion.text import normalise, pdf_text
+
+REPORT_DIR = ROOT / "data" / "reports"
+API_ROLES = ("rag_reader", "rag_writer")
+
+
+@dataclass
+class Report:
+    run_id: int | None = None
+    mode: str = "backfill"
+    window: tuple[str, str] | None = None
+    new_docs: int = 0
+    failed_docs: int = 0
+    failed: list[dict] = field(default_factory=list)
+    unmatched_events: list[dict] = field(default_factory=list)
+    skipped_titles: list[dict] = field(default_factory=list)
+    unknown_penalties: list[dict] = field(default_factory=list)
+    unsupported_citations: list[dict] = field(default_factory=list)
+    unread_reviews: list[dict] = field(default_factory=list)
+    unresolved_links: list[dict] = field(default_factory=list)
+    to_download: list[dict] = field(default_factory=list)  # --dry-run only
+
+    def write(self, directory: Path) -> Path:
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / f"run-{self.run_id if self.run_id is not None else 'dry'}.json"
+        path.write_text(json.dumps(asdict(self), ensure_ascii=False, indent=2, default=str))
+        return path
+
+
+def pdf_raw_text(content: bytes) -> str:
+    return pdf_text(content).raw
+
+
+@dataclass
+class Pipeline:
+    conn: object
+    fetcher: object | None = None  # a Fetcher, or a fake in the tests; reparse needs none
+    schedule: Callable[[int], list[Event]] = lambda season: schedule_from_fastf1(
+        season, ROOT / "data" / "cache" / "fastf1"
+    )
+    extract: Callable[[bytes], str] = pdf_raw_text
+    report_dir: Path = REPORT_DIR
+    now: Callable[[], datetime] = lambda: datetime.now(UTC)
+
+    def __post_init__(self):
+        self.aliases = load_aliases()
+        self.sponsors = self.aliases.sponsor_words
+        self.overrides = load_overrides()
+        self.event_ids: dict[tuple[int, str], int] = {}
+        self.matcher: EventMatcher | None = None
+
+    # --- parsing -----------------------------------------------------------------------------
+
+    def _event_id(self, season: int, name: str | None, default: int, where: dict) -> int | None:
+        if name is None:
+            return default
+        event = self.matcher.match(season, name) if self.matcher else None
+        if event is None:
+            self.report.unresolved_links.append({**where, "event": name})
+            return None
+        return self.event_ids.get((season, event.name))
+
+    def parse(
+        self, title: str, raw: str, number: int | None, season: int, event: str, event_id: int
+    ) -> store.Parsed:
+        norm = normalise(raw)
+        kind = classify(title, norm)
+        number = number or doc_number(norm)
+        where = {"season": season, "event": event, "doc_number": number, "title": title}
+        parsed = store.Parsed(kind, number, norm)
+        if kind == "decision":
+            try:
+                if number is None:
+                    raise ParseError("decision without a Document number")
+                fields = parse_decision(norm)
+            except ParseError as error:
+                parsed.parse_error = str(error)
+            else:
+                penalty = parse_penalty(fields.get("decision"))
+                cited = parse_citations(fields.get("infringement") or "")
+                parsed.decision = store.DecisionRow(
+                    number, fields.fields, penalty.type, penalty.value, penalty.points,
+                    penalty.suspended, fields.cars, cited.citations,
+                )  # fmt: skip
+                if penalty.type == "other":
+                    self.report.unknown_penalties.append(
+                        {**where, "decision": fields.get("decision")}
+                    )
+                for text in cited.unsupported:
+                    self.report.unsupported_citations.append({**where, "citation": text})
+        if kind == "right_of_review":
+            read = read_review(norm, number, event, self.sponsors)
+            links = settle(read, season, event, number, self.overrides).links
+        else:
+            links = links_of(kind, norm, number, event, title, self.sponsors)
+        for link in links:
+            target = self._event_id(season, link.event, event_id, where)
+            if target is not None:
+                parsed.links.append(store.LinkRow(link.relation, target, link.doc_number))
+        return parsed
+
+    # --- runs ---------------------------------------------------------------------------------
+
+    def _start(self, mode: str, start: date, end: date) -> None:
+        self.report = Report(mode=mode, window=(start.isoformat(), end.isoformat()))
+        (self.report.run_id,) = self.conn.execute(
+            """insert into ingestion_runs (mode, window_from, window_to) values (%s, %s, %s)
+               returning run_id""",
+            (mode, start, end),
+        ).fetchone()
+
+    def _finish(self, status: str = "succeeded") -> Report:
+        store.fill_link_targets(self.conn)
+        self._outcomes()
+        if self.matcher:
+            self.report.unmatched_events = [
+                {"season": s, "event": n} for s, n in self.matcher.unmatched
+            ]
+        self.conn.execute(
+            """update ingestion_runs set finished_at = now(), new_docs = %s, failed_docs = %s,
+                   status = %s where run_id = %s""",
+            (self.report.new_docs, self.report.failed_docs, status, self.report.run_id),
+        )
+        self.report.write(self.report_dir)
+        return self.report
+
+    def _outcomes(self) -> None:
+        found = []
+        for doc_id, season, event, number, published, norm, targets in store.reviews(self.conn):
+            read = read_review(norm or "", number, event, self.sponsors)
+            settled = settle(read, season, event, number, self.overrides)
+            if settled.via == "unread":
+                self.report.unread_reviews.append(
+                    {"season": season, "event": event, "doc_number": number}
+                )
+            when = (published or datetime(1970, 1, 1, tzinfo=UTC), doc_id)
+            found.append(Review(doc_id, when, list(targets), settled.outcome))
+        store.store_outcomes(self.conn, outcomes(found))
+
+    def _fail(self, listed, season: int, event: str, error: str) -> None:
+        self.report.failed_docs += 1
+        self.report.failed.append(
+            {"season": season, "event": event, "title": listed.title, "url": listed.url}
+            | {"error": error}
+        )
+
+    def backfill(
+        self, start: date, end: date, event_filter: str | None = None, dry_run: bool = False
+    ) -> Report:
+        seasons = range(start.year, end.year + 1)
+        calendar = [e for season in seasons for e in self.schedule(season)]
+        if dry_run:
+            self.report = Report(mode="backfill", window=(start.isoformat(), end.isoformat()))
+            events = calendar
+        else:
+            store_events(self.conn, calendar)
+            events = load_events(self.conn)
+            self._start("backfill", start, end)
+        rows = self.conn.execute("select season, name, event_id from events").fetchall()
+        self.event_ids = {(s, n): i for s, n, i in rows}
+        self.matcher = EventMatcher(events, self.aliases)
+        wanted = normalise_event_name(event_filter, self.sponsors) if event_filter else None
+        urls = store.known_urls(self.conn)
+        try:
+            root = self.fetcher.page(fia_site.CHAMPIONSHIP_PATH)
+            paths = fia_site.seasons(root)
+            for season in seasons:
+                if season not in paths:
+                    self.report.unmatched_events.append({"season": season, "event": None})
+                    continue
+                page = (
+                    root
+                    if paths[season] == fia_site.CHAMPIONSHIP_PATH
+                    else self.fetcher.page(paths[season])
+                )
+                for fia_name, path in fia_site.events(page):
+                    self._event(season, fia_name, path, start, end, wanted, urls, dry_run)
+        except BaseException:
+            if not dry_run:
+                self._finish("failed")
+            raise
+        if dry_run:
+            self.report.write(self.report_dir)
+            return self.report
+        return self._finish()
+
+    def _event(self, season, fia_name, path, start, end, wanted, urls, dry_run) -> None:
+        page = None
+        if self.matcher.ambiguous(season, fia_name):  # repeated tests: the nearest date
+            page = self.fetcher.page(path)
+            dates = [d.published_at.date() for d in fia_site.documents(page) if d.published_at]
+            event = self.matcher.match(season, fia_name, min(dates) if dates else None)
+        else:
+            event = self.matcher.match(season, fia_name)
+        if event is None or not event.event_date or not start <= event.event_date <= end:
+            return
+        if wanted and wanted not in (
+            normalise_event_name(event.base_name, self.sponsors),
+            normalise_event_name(fia_name, self.sponsors),
+        ):
+            return
+        event_id = self.event_ids.get((season, event.name))
+        for listed in fia_site.documents(page or self.fetcher.page(path)):
+            self._document(season, fia_name, event, event_id, listed, urls, dry_run)
+
+    def _document(self, season, fia_name, event, event_id, listed, urls, dry_run) -> None:
+        if title_bucket(listed.title) == NOT_STEWARDS:
+            self.report.skipped_titles.append(
+                {"season": season, "event": event.name, "title": listed.title, "url": listed.url}
+            )
+            return
+        if listed.recalled:
+            if not dry_run:
+                store.store_recalled(self.conn, event_id, listed, classify(listed.title, None))
+            return
+        if not listed.url or listed.url in urls:
+            return
+        if dry_run:
+            self.report.to_download.append(
+                {"season": season, "event": event.name, "title": listed.title, "url": listed.url}
+            )
+            return
+        try:
+            pdf = self.fetcher.pdf(season, fia_name, listed.url)
+        except Exception as error:  # noqa: BLE001 - reported, retried by the next run
+            self._fail(listed, season, event.name, f"download: {error}")
+            return
+        try:
+            raw, text_error = self.extract(pdf.content), None
+        except Exception as error:  # noqa: BLE001 - stored without text, never dropped
+            raw, text_error = "", f"text: {error}"
+        downloaded = store.Downloaded(
+            event_id, listed, hashlib.sha256(pdf.content).hexdigest(), self.now(), raw
+        )
+        try:
+            parsed = self.parse(listed.title, raw, listed.doc_number, season, event.name, event_id)
+            if text_error:
+                parsed.kind, parsed.parse_error, parsed.decision = "unknown", text_error, None
+            store.store_document(self.conn, downloaded, parsed)
+        except Exception as error:  # noqa: BLE001 - the transaction left nothing behind
+            self._fail(listed, season, event.name, f"store: {error}")
+            return
+        urls.add(listed.url)
+        self.report.new_docs += 1
+        if parsed.parse_error:
+            self._fail(listed, season, event.name, f"parse: {parsed.parse_error}")
+
+    def reparse(self, failed_only: bool = False, season: int | None = None) -> Report:
+        query = """select d.doc_id, d.event_id, e.season, e.name, e.event_date, d.title,
+                          d.raw_text, d.url
+                   from source_documents d join events e using (event_id)
+                   where d.status = 'published' and d.raw_text is not null"""
+        if failed_only:
+            query += " and d.parse_error is not null"
+        if season:
+            query += " and e.season = %(season)s"
+        rows = self.conn.execute(query + " order by d.doc_id", {"season": season}).fetchall()
+        dates = [row[4] for row in rows if row[4]] or [self.now().date()]
+        self._start("reparse", min(dates), max(dates))
+        self.matcher = EventMatcher(load_events(self.conn), self.aliases)
+        found = self.conn.execute("select season, name, event_id from events").fetchall()
+        self.event_ids = {(s, n): i for s, n, i in found}
+        for doc_id, event_id, season_, event, _, title, raw, url in rows:
+            listed = fia_site.ListedDocument(title, url, None, False, None)
+            number = fia_site.doc_number_from_title(title)
+            try:
+                parsed = self.parse(title, raw, number, season_, event, event_id)
+                store.store_parse(self.conn, doc_id, event_id, parsed)
+            except Exception as error:  # noqa: BLE001
+                self._fail(listed, season_, event, f"store: {error}")
+                continue
+            if parsed.parse_error:
+                self._fail(listed, season_, event, f"parse: {parsed.parse_error}")
+        return self._finish()
+
+
+def check_url(url: str, settings: Settings) -> None:
+    """Refuse the connection strings of the API roles: ingestion writes with the admin role."""
+    api_urls = {
+        value.get_secret_value()
+        for value in (settings.rag_reader_database_url, settings.rag_writer_database_url)
+        if value
+    }
+    if url in api_urls or conninfo_to_dict(url).get("user") in API_ROLES:
+        raise SystemExit("DATABASE_URL is a rag_reader or rag_writer URL: use the admin URL.")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m src.ingestion.run")
+    commands = parser.add_subparsers(dest="command", required=True)
+    backfill = commands.add_parser("backfill")
+    backfill.add_argument("--from", dest="start", type=date.fromisoformat, required=True)
+    backfill.add_argument("--to", dest="end", type=date.fromisoformat, required=True)
+    backfill.add_argument("--event")
+    backfill.add_argument("--dry-run", action="store_true")
+    reparse = commands.add_parser("reparse")
+    reparse.add_argument("--failed-only", action="store_true")
+    reparse.add_argument("--season", type=int)
+    args = parser.parse_args(argv)
+
+    import psycopg
+
+    settings = Settings()
+    settings.require("database_url")
+    url = settings.database_url.get_secret_value()
+    check_url(url, settings)
+    with psycopg.connect(url, autocommit=True) as conn:
+        if args.command == "backfill":
+            pipeline = Pipeline(conn, Fetcher(load_config()))
+            report = pipeline.backfill(args.start, args.end, args.event, args.dry_run)
+        else:
+            report = Pipeline(conn).reparse(args.failed_only, args.season)
+    print(
+        f"run {report.run_id}: {report.new_docs} new, {report.failed_docs} failed, "
+        f"{len(report.skipped_titles)} skipped, {len(report.unmatched_events)} unmatched events, "
+        f"{len(report.unread_reviews)} unread reviews, {len(report.to_download)} to download"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
