@@ -1,6 +1,7 @@
 """Backfill and reparse on `db-test` with a fake fetcher: invented pages and texts, no network.
 The fake PDF is the text itself, so `extract` is `bytes.decode`."""
 
+import time
 from datetime import date
 from pathlib import Path
 
@@ -284,3 +285,54 @@ def test_without_a_connection_the_run_stops_instead_of_failing_every_document(
     with pytest.raises(psycopg.OperationalError):
         pipeline.backfill(date(2026, 1, 1), date(2026, 12, 31))
     assert schema.execute("select status from ingestion_runs").fetchone() == ("failed",)
+
+
+def test_a_transaction_left_open_by_a_sleeping_machine_frees_its_lock_and_is_retried(
+    schema, empty_db_url, tmp_path, monkeypatch
+):
+    from src.ingestion import run
+
+    original = store.store_document
+    slept = []
+
+    def sleep_once(conn, downloaded, parsed):
+        if slept:
+            return original(conn, downloaded, parsed)
+        slept.append(True)
+        conn.execute("set idle_in_transaction_session_timeout = '50ms'")
+        with conn.transaction():
+            original(conn, downloaded, parsed)  # holds the lock on the url
+            conn.execute("select 1")
+            time.sleep(0.5)  # the server ends the session, as it would after 60 s
+            conn.execute("select 1")
+
+    monkeypatch.setattr(store, "store_document", sleep_once)
+    pipeline = Pipeline(
+        run.connect(empty_db_url),
+        FakeFetcher(ROWS),
+        schedule=lambda s: CALENDAR,
+        extract=bytes.decode,
+        report_dir=tmp_path,
+        reconnect=lambda: run.connect(empty_db_url),
+    )
+    assert pipeline.conn.execute("show idle_in_transaction_session_timeout").fetchone() == ("1min",)
+    report = pipeline.backfill(date(2026, 1, 1), date(2026, 12, 31))
+    assert slept and report.new_docs == 2 and report.failed_docs == 0
+
+
+def test_reparse_keeps_the_error_of_a_document_without_text(schema, tmp_path):
+    def unreadable(content):
+        raise ValueError("too many tokens")
+
+    Pipeline(
+        schema,
+        FakeFetcher(ROWS),
+        schedule=lambda s: CALENDAR,
+        extract=unreadable,
+        report_dir=tmp_path,
+    ).backfill(date(2026, 1, 1), date(2026, 12, 31))
+    query = "select distinct kind, parse_error from source_documents where raw_text = ''"
+    assert schema.execute(query).fetchall() == [("unknown", "text: too many tokens")]
+    report = Pipeline(schema, report_dir=tmp_path).reparse()
+    assert schema.execute(query).fetchall() == [("unknown", "text: too many tokens")]
+    assert report.failed_docs == 2

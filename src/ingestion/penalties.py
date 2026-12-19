@@ -26,7 +26,8 @@ SEVERITY = (
 
 _RULES = {
     "disqualification": r"\bdisqualif\w*",
-    "pit_lane_start": r"\bstart\w*\s+(?:the\s+\w+\s+)?from\s+the\s+pit\s*lane|\bpit\s*lane\s+start",
+    "pit_lane_start": r"\bstart\w*\s+(?:the\s+\w+\s+)?from\s+(?:the\s+)?pit\s*lane|"
+    r"\bpit\s*lane\s+start",
     "grid_drop": r"\bgrid\s+(?:place|position)|\b(?:place|position)s?\s+grid\b|"
     r"\bdrop\s+of\s+\d+\s+grid|\bback\s+of\s+the\s+(?:starting\s+)?grid",
     "stop_and_go": r"\bstop[\s-]+and[\s-]+go\b|\bstop[\s-]*go\b",

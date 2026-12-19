@@ -412,6 +412,146 @@ def test_a_blank_line_inside_the_header_does_not_bring_the_cover_page_back():
     assert parse_decision(text).get("time") is None
 
 
+# --- layouts of 2023 ---
+
+TRAILING_HEADER = """The Stewards
+From The Stewards
+To All Teams, All Officials
+Document 18
+Date 17 November 2023
+Time 00:45
+Anna Example Bruno Example
+"""
+
+PROGRAMME = (
+    """2023 EXAMPLE GRAND PRIX
+Decision of the Stewards
+In accordance with Article 11.9.3.o of the FIA International Sporting Code, having received a
+request from the Clerk of the Course and in the interests of safety, we hereby modify the Official
+Programme by extending the duration of Free Practice Session 2 by 30
+minutes.
+"""
+    + TRAILING_HEADER
+)
+
+PERMISSION_107 = (
+    """2023 EXAMPLE GRAND PRIX
+The Stewards have received a request from Example F1 Team to allow car 2 to start the race.
+In accordance with Article 39.3 of the FIA Formula One Sporting Regulations, the Stewards grant
+permission for car 2, Ada Example, to start the race.
+"""
+    + CLOSING
+    + """The Stewards
+From The Stewards
+To The Team Manager, Example F1 Team
+Document 31
+Date 01 April 2023
+Time 17:55
+Anna Example Bruno Example
+"""
+)
+
+REASONED = (
+    """Document 55
+The Stewards, having received a report, have considered the following matter, and determine the
+following:
+Time 17:35
+Session Race
+Fact Spectators accessed the track.
+Offence  Breach of Article 12.2.1.h of the FIA International Sporting Code.
+Reasoned Decision
+1. The Stewards heard from the Promoter.
+Time was given to the Promoter.
+2. The Promoter shall present a plan.
+"""
+    + CLOSING
+)
+
+COLON_LABELS = (
+    """Document 47
+The Stewards have considered the following matter and determine the following:
+Team Principal: Mr Ben Example
+Competitor: Example F1 Team
+Fact: Certain comments were made.
+Infringement: Breach of Article 12.2.1.k of the FIA International Sporting Code.
+Decision: In relation to Article 12.2.1.k, a Reprimand.
+Reason:
+1. The words caused offence.
+"""
+    + CLOSING
+)
+
+
+def test_a_header_after_the_body_does_not_hide_it():
+    parsed = parse_decision(PERMISSION_107)
+    assert parsed.doc_number == 31
+    assert parsed.get("decision").startswith("In accordance with Article 39.3")
+    assert parsed.cars == [Car(2, "Ada Example", "Example F1 Team")]
+
+
+def test_the_heading_decision_of_the_stewards_is_not_the_field():
+    parsed = parse_decision(PROGRAMME)
+    assert parsed.get("decision").startswith("In accordance with Article 11.9.3.o")
+    assert parsed.get("decision").endswith("by 30 minutes.")  # no header, no names
+    assert parsed.get("time") is None and parsed.cars == []
+
+
+@pytest.mark.parametrize(
+    ("text", "start"),
+    [
+        ("Having heard the team, the Stewards determine that;\n1. A breach.", "the Stewards det"),
+        ("Having heard the team, the Stewards, determine that the rule applies.", "the Stewards,"),
+        (
+            "Under the authority of Article 11.9.3.q of the Code, the\nStewards amend Appendix 1.",
+            "Under the authority",
+        ),
+        (
+            "In accordance with Article 11.9.1 of the Code, the Stewards make the\nfollowing "
+            "determination:\nThe days are different.",
+            "In accordance with",
+        ),
+        (
+            "Mr Example has recused himself. In accordance with Article 11.9.3.q of the Code, he "
+            "will be replaced by Mr Sample.",
+            "In accordance with",
+        ),
+    ],
+)
+def test_wordings_of_a_free_text_decision(text, start):
+    assert parse_decision(f"{text}\n{TRAILING_HEADER}").get("decision").startswith(start)
+
+
+def test_a_change_of_driver_names_the_new_car():
+    text = (
+        HEADER_2022 + "In accordance with Article 32.2 of the Regulations, the Stewards grant\n"
+        "permission for the driver, Ada Example, with the car number 40, to participate.\n"
+    )
+    assert parse_decision(text).cars == [Car(40, "Ada Example", "Example F1 Team")]
+
+
+def test_a_reasoned_decision_is_kept_whole():
+    parsed = parse_decision(REASONED)
+    assert parsed.get("time") == "17:35"
+    assert parsed.get("decision") == (
+        "1. The Stewards heard from the Promoter. Time was given to the Promoter. "
+        "2. The Promoter shall present a plan."
+    )
+
+
+def test_labels_with_a_colon():
+    parsed = parse_decision(COLON_LABELS)
+    assert parsed.get("decision") == "In relation to Article 12.2.1.k, a Reprimand."
+    assert parsed.get("reason") == "1. The words caused offence."
+    assert parsed.cars == [Car(None, None, "Example F1 Team")]
+
+
+def test_a_table_row_can_name_a_place_of_the_track():
+    text = DELETED_LAP_TIMES_2022.replace("(T1)", "(Pit Entry)").replace("(T3)", "(9)")
+    parsed = parse_decision(text)
+    assert parsed.cars == [Car(47), Car(5), Car(10)]
+    assert parsed.get("decision").startswith("Lap times shown disallowed")
+
+
 # --- corpus ---------------------------------------------------------------------------------------
 
 DECISIONS = [f for f in FIXTURES if f["status"] == "published" and f["expected"]["decision"]]

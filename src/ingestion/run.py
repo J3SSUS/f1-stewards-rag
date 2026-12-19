@@ -150,7 +150,7 @@ class Pipeline:
         because every later document would fail the same way."""
         try:
             store_one(self.conn, *args)
-        except psycopg.OperationalError:
+        except psycopg.Error:  # ending an idle transaction is not an OperationalError
             if not self.conn.closed or self.reconnect is None:
                 raise
             self.conn = self.reconnect()
@@ -315,7 +315,7 @@ class Pipeline:
 
     def reparse(self, failed_only: bool = False, season: int | None = None) -> Report:
         query = """select d.doc_id, d.event_id, e.season, e.name, e.event_date, d.title,
-                          d.raw_text, d.url
+                          d.raw_text, d.url, d.parse_error
                    from source_documents d join events e using (event_id)
                    where d.status = 'published' and d.raw_text is not null"""
         if failed_only:
@@ -328,11 +328,14 @@ class Pipeline:
         self.matcher = EventMatcher(load_events(self.conn), self.aliases)
         found = self.conn.execute("select season, name, event_id from events").fetchall()
         self.event_ids = {(s, n): i for s, n, i in found}
-        for doc_id, event_id, season_, event, _, title, raw, url in rows:
+        for doc_id, event_id, season_, event, _, title, raw, url, old_error in rows:
             listed = fia_site.ListedDocument(title, url, None, False, None)
             number = fia_site.doc_number_from_title(title)
             try:
                 parsed = self.parse(title, raw, number, season_, event, event_id)
+                if not raw.strip():  # nothing to parse: the document keeps its text error
+                    error = old_error or "text: the stored document has no text"
+                    parsed.kind, parsed.parse_error, parsed.decision = "unknown", error, None
                 self._write(store.store_parse, doc_id, event_id, parsed)
             except psycopg.OperationalError:
                 raise
@@ -355,6 +358,17 @@ def check_url(url: str, settings: Settings) -> None:
         raise SystemExit("DATABASE_URL is a rag_reader or rag_writer URL: use the admin URL.")
 
 
+def connect(url: str) -> psycopg.Connection:
+    """A connection for a long run. Keepalives: it is idle between two documents and the network
+    must not drop it. The timeout: if this machine sleeps inside a transaction, the server ends
+    it, so its locks are gone before the retry reaches the statement timeout (2 min)."""
+    conn = psycopg.connect(
+        url, autocommit=True, keepalives=1, keepalives_idle=30, keepalives_interval=10
+    )
+    conn.execute("set idle_in_transaction_session_timeout = '60s'")
+    return conn
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m src.ingestion.run")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -373,13 +387,7 @@ def main(argv: list[str] | None = None) -> int:
     url = settings.database_url.get_secret_value()
     check_url(url, settings)
 
-    def connect():
-        # keepalives: a connection idle between two documents is not dropped by the network
-        return psycopg.connect(
-            url, autocommit=True, keepalives=1, keepalives_idle=30, keepalives_interval=10
-        )
-
-    pipeline = Pipeline(connect(), reconnect=connect)
+    pipeline = Pipeline(connect(url), reconnect=lambda: connect(url))
     try:
         if args.command == "backfill":
             pipeline.fetcher = Fetcher(load_config())

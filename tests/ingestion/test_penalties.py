@@ -17,6 +17,7 @@ from tests.ingestion.corpus import FIXTURES, fixture_text, ids
         ("3 grid place drop", "grid_drop", 3),
         ("Drop of 5 grid positions for the next Race", "grid_drop", 5),
         ("Required to start the Race from the pit lane.", "pit_lane_start", None),
+        ("Car 11 is required to start the Race from pit lane.", "pit_lane_start", None),
         ("Fine of €5,000", "fine", 5000),
         ("EUR 25,000 of which EUR 12,500 is suspended", "fine", 25000),
         ("Reprimand", "reprimand", None),

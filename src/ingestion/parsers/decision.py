@@ -11,10 +11,12 @@ difference found in E1.3 and in the fixture set).
   and cell fragments are taken out before the labels are read: a header such as
   `Decision Car Driver Competitor` would otherwise look like the `Decision` field.
 - Without `determine the following`, the body starts after the last `Date` and `Time` header, so a
-  cover page never reaches a field.
-- Two layouts of 2022 have no `Decision` field: free text that grants a request or changes the
-  schedule, and lap times cancelled under a double yellow. Their decision is the sentence that
-  decides. Any other document without the field is a parse failure.
+  cover page never reaches a field. Some PDFs give the header after the body: a header followed
+  only by the names of the stewards does not start anything.
+- Two layouts have no `Decision` field: free text (a request granted, the programme modified,
+  "the Stewards determine that"), and lap times cancelled under a double yellow. Their decision
+  starts at the sentence that decides. Any other document without the field is a parse failure.
+- `Reasoned Decision` (2023) is decision and reason in one text, kept whole as the decision.
 - The event never comes from the PDF: its first line is not always the event name.
 """
 
@@ -32,19 +34,27 @@ _HEADER_END = re.compile(
     r"^[^\n]*\bDate\s+\d{1,2} \w+ \d{4}[ \t]*\n\s*Time[ \t]+\d{1,2}:\d{2}[ \t]*$", re.M
 )
 
+_SENTENCE_END = re.compile(r"[.:;][ \t]*$", re.M)
+
 # Decisions without a `Decision` field
 _FREE_TEXT = re.compile(
     r"^[ \t]*(?:(?:In accordance with|Under the authority of)\b[^\n]*(?:\n[^\n]*){0,3}?"
-    r"\bthe\s+Stewards\s+(?:hereby\s+)?(?:grant|approve)\b"
-    r"|The Stewards, having received a request\b[^\n]*(?:\n[^\n]*){0,2}?\bagree\s+to\b)",
+    r"\b(?:the\s+Stewards|we)\s+(?:hereby\s+)?"
+    r"(?:grant|approve|modify|amend|make\s+the\s+following\s+determination)\b"
+    r"|The Stewards, having received a request\b[^\n]*(?:\n[^\n]*){0,2}?\bagree\s+to\b)"
+    r"|\bthe\s+Stewards,?\s+determine\s+that\b"
+    r"|\bIn accordance with Article [^,]*,\s+(?:he|she)\s+will\s+be\s+replaced\s+by\b",
     re.M,
 )
 _REQUEST = re.compile(r"^[ \t]*The Stewards have received a request\b", re.M)
 _SIGNATURE = re.compile(r"^[ \t]*The Stewards[ \t]*$", re.M)
-_TEAM = re.compile(r"^To The Team Manager,[ \t]*\n[ \t]*(\S[^\n]*?)[ \t]*$", re.M)
-_CAR_IN_TEXT = re.compile(
-    r"\bcar\s+(\d{1,2})(?:,\s+([^,.]+),\s+to\s|[ \t]+[–-][ \t]+([^\n]+?)[ \t]*$)", re.I | re.M
-)
+_TEAM = re.compile(r"^To The Team Manager,[ \t]*(?:\n[ \t]*)?(?!Date\b)(\S[^\n]*?)[ \t]*$", re.M)
+_CAR_IN_TEXT = [  # first match wins
+    re.compile(r"\bdriver,\s+(?P<driver>[^,.]+),\s+with\s+the\s+car\s+number\s+(?P<car>\d{1,2})\b"),
+    re.compile(r"\bcar\s+(?P<car>\d{1,2}),\s+(?P<driver>[^,.]+),\s+to\s", re.I),
+    re.compile(r"\bcar\s+(?P<car>\d{1,2})[ \t]+[–-][ \t]+(?P<driver>[^\n]+?)[ \t]*$", re.I | re.M),
+    re.compile(r"\bconcerning\s+car\s+(?P<car>\d{1,2})\b(?P<driver>)", re.I),
+]
 _CANCELLED_LAP_TIMES = re.compile(
     r"^[ \t]*The\s+lap\s+times?\s+set\s+by\b[^.:]*\bwill\s+be\s+(?:deleted|cancelled)\b[^.:]*", re.M
 )
@@ -59,15 +69,19 @@ LABELS = {  # label in the document -> field name
     "Infringment": "infringement",  # Canada 2023, document 58
     "Offence": "infringement",  # the older name, 2022 to early 2023
     "Decision": "decision",
+    "Reasoned Decision": "decision",
     "Reason": "reason",
     "Note": "note",
 }
-_LABEL = re.compile(r"^[ \t]*(" + "|".join(re.escape(label) for label in LABELS) + r")(?=\s)", re.M)
+_LABEL = re.compile(  # "Decision of the Stewards" is a heading of free text, not the field
+    r"^[ \t]*(" + "|".join(re.escape(label) for label in LABELS) + r"):?(?=\s)(?! of the Stewards)",
+    re.M,
+)
 
-# A row of a table of cars: [row number] [turn, as "(T1)" or a number] car, then a capitalised
-# name, and a time of day, a lap time or a penalty further on the line.
+# A row of a table of cars: [row number] [place, as "(T1)", "(Pit Entry)" or a number] car,
+# then a capitalised name, and a time of day, a lap time or a penalty further on the line.
 _CAR_ROW = re.compile(
-    r"^\s*(?:\d{1,3}\s+)?(?:\(T\d+\)\s+|\d{1,2}\s+)?(\d{1,2})\s*[–-]?\s*[A-Z][a-z]"
+    r"^\s*(?:\d{1,3}\s+)?(?:\([^()\d]{0,12}\d{0,2}\)\s+|\d{1,2}\s+)?(\d{1,2})\s*[–-]?\s*[A-Z][a-z]"
     r".*(?:\d{1,2}:\d{2}:\d{2}|\d:\d{2}\.\d{3}|second time penalty)"
 )
 _TABLE_HEADER = re.compile(r"\bDriver\b.*\bCompetitor\b")
@@ -105,7 +119,8 @@ def doc_number(text: str) -> int | None:
 
 def body(text: str) -> str:
     """From `determine the following`, or else the end of the header, to the fixed closing text."""
-    start = _BODY_START.search(text) or next(reversed([*_HEADER_END.finditer(text)]), None)
+    headers = [m for m in _HEADER_END.finditer(text) if _SENTENCE_END.search(text, m.end())]
+    start = _BODY_START.search(text) or (headers[-1] if headers else None)
     text = text[start.end() :] if start else text
     end = _BODY_END.search(text)
     return text[: end.start()] if end else text
@@ -136,7 +151,7 @@ def _fields(text: str) -> dict[str, str]:
     for label, value in pairs:
         # Reason is the last field: a line of its text that starts with a label word ("Time and
         # again...") belongs to it. Only `Note` ends it.
-        if merged and merged[-1][0] == "Reason" and label != "Note":
+        if merged and merged[-1][0] in ("Reason", "Reasoned Decision") and label != "Note":
             merged[-1][1] += label + value
         else:
             merged.append([label, value])
@@ -190,9 +205,9 @@ def _without_decision_field(text: str, parsed: ParsedDocument) -> None:
         parsed.fields["fact"] = " ".join(content[request.start() : granted.start()].split())
     team = _TEAM.search(text)
     competitor = team.group(1) if team else None
-    if car := _CAR_IN_TEXT.search(content):
-        driver = " ".join((car.group(2) or car.group(3)).split())
-        parsed.cars = [Car(int(car.group(1)), driver, competitor)]
+    if car := next(filter(None, (p.search(content) for p in _CAR_IN_TEXT)), None):
+        driver = " ".join(car["driver"].split()) or None
+        parsed.cars = [Car(int(car["car"]), driver, competitor)]
     else:  # addressed to one team, or to all of them (a change of schedule)
         parsed.cars = [Car(None, None, competitor)] if competitor else []
 

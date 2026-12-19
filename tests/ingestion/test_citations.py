@@ -89,3 +89,8 @@ def test_sections_of_the_f1_regulations_other_than_b_are_reported():
     result = parse_citations("Breach of Article C9.3 of the FIA F1 Regulations.")
     assert result.citations == []
     assert result.unsupported == ["Article C9.3 of the FIA F1 Regulations"]
+
+
+def test_sporting_regulation_in_the_singular():
+    cited = parse_citations("Breach of Article 34.7 of the FIA Formula One Sporting Regulation")
+    assert cited.citations == [("F1_SPORTING_REGULATIONS", "34.7")] and not cited.unsupported

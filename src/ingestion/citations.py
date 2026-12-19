@@ -17,7 +17,7 @@ from src.common import refs
 _CODES = [  # first match wins: "Sporting Regulations" before "Regulations"
     (refs.ISC, r"International\s+Sporting\s+Code|\bISC\b"),
     (None, r"Technical\s+Regulations|Financial\s+Regulations|Event\s+Notes?|Competition\s+Notes?"),
-    (refs.F1_SPORTING_REGULATIONS, r"Sporting\s+Regulations"),
+    (refs.F1_SPORTING_REGULATIONS, r"Sporting\s+Regulations?\b"),
     (refs.F1_REGULATIONS, r"(?:Formula\s+One|F1)\s+Regulations|\bSection\s+B\b"),
     (refs.GUIDELINES, r"Guidelines"),
 ]
