@@ -34,6 +34,7 @@ _RULES = {
     "time_penalty": r"\bseconds?\s+(?:time\s+)?penalt|\btime\s+penalt|\bseconds?\s+added\b|"
     r"\badded\s+to\s+(?:the\s+)?elapsed",
     "lap_time_deleted": r"\blap\s+times?\b[^.]{0,20}\b(?:deleted|disallowed)|"
+    r"\blap\s+times?\s+set\s+by\b[^.]*\b(?:deleted|cancelled)|"
     r"\bdelet\w*\s+of\s+(?:the\s+)?lap\s+times?",
     "fine": r"\bfined?\b|€|\bEUR\b|\beuros?\b",
     "reprimand": r"\breprimand",

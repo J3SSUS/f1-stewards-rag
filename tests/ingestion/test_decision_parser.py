@@ -299,6 +299,119 @@ def test_summons():
     assert parsed.get("reason").startswith("Allegedly failing to comply with a red flag")
 
 
+# --- no `Decision` field (2022) ---
+
+HEADER_2022 = """From The Stewards
+To The Team Manager,
+Example F1 Team
+Document 51
+Date 09 April 2022
+Time 19:56
+2022 EXAMPLE GRAND PRIX
+7 - 10 April 2022
+"""
+
+PERMISSION_TO_START = (
+    HEADER_2022
+    + """The Stewards have received a request from Example F1 Team to allow Car
+18 to start the race despite failing to set a qualifying time in Q1.
+In accordance with Article 42.2 of the FIA Formula One Sporting Regulations, the Stewards grant
+permission for Car 18, Ada Example, to start the race, as the driver has set satisfactory times in
+practice at this Event.
+"""
+    + CLOSING
+)
+
+MORE_TIME = (
+    HEADER_2022
+    + """Car 20 - Ben Example
+The Stewards, having received a request from Example F1 Team, agree to extend the time specified in
+Article 38.2 a) i) of the FIA Formula One Sporting Regulations by 1 hour.
+"""
+    + CLOSING
+)
+
+CHANGE_OF_SCHEDULE = """From The Stewards
+To All Teams, All Officials
+Document 21
+Date 02 September 2022
+Time 17:37
+2022 EXAMPLE GRAND PRIX
+Note to Teams
+Under the authority of Art. 11.9.3.b of the International Sporting Regulations, the Stewards hereby
+approve the change to the schedule, all activities are delayed by 15 minutes.
+
+The Stewards
+Anna Example Bruno Example
+"""
+
+DOUBLE_YELLOW = (
+    """From The Stewards
+To All Teams, All Officials
+Document 41
+Date 03 September 2022
+Time 17:45
+2022 EXAMPLE GRAND PRIX
+The Stewards
+Title Qualifying deleted lap times - Double Yellow
+Enclosed DOC 41.pdf
+From The Stewards      Document 41
+To All Officials, All Teams     Date  03 September 2022
+        Time  17:45
+The lap time set by the cars that went through the double waved yellow flag zone will be cancelled
+as detailed in the Race Director’s Event Notes (Document 29):
+Session Qualifying
+Fact  Lap time cancelled.
+The cars passed through a double yellow sector.
+
+Decision Car Driver Competitor Offence
+time
+Lap
+Time
+1 63 Ada Example Example F1 Team 16:06:32 1:11.264
+2 (T7) 22 Ben Example Sample Racing 16:06:41 1:13.384
+
+Note """
+    + CLOSING
+)
+
+
+def test_permission_to_start_is_the_sentence_that_grants_it():
+    parsed = parse_decision(PERMISSION_TO_START)
+    assert parsed.doc_number == 51
+    assert parsed.get("decision").startswith("In accordance with Article 42.2")
+    assert parsed.get("decision").endswith("in practice at this Event.")
+    assert parsed.get("fact").startswith("The Stewards have received a request")
+    assert parsed.get("time") is None  # the time of the document is not the incident
+    assert parsed.cars == [Car(18, "Ada Example", "Example F1 Team")]
+
+
+def test_more_time_granted_to_a_team():
+    parsed = parse_decision(MORE_TIME)
+    assert parsed.get("decision").endswith("by 1 hour.")
+    assert parsed.cars == [Car(20, "Ben Example", "Example F1 Team")]
+
+
+def test_a_change_of_schedule_has_no_cars_and_no_signature():
+    parsed = parse_decision(CHANGE_OF_SCHEDULE)
+    assert parsed.get("decision").startswith("Under the authority of Art. 11.9.3.b")
+    assert parsed.get("decision").endswith("delayed by 15 minutes.")
+    assert parsed.cars == []
+
+
+def test_lap_times_cancelled_under_a_double_yellow():
+    parsed = parse_decision(DOUBLE_YELLOW)
+    assert parsed.get("decision").startswith("The lap time set by the cars")
+    assert parsed.get("session") == "Qualifying"
+    assert parsed.get("time") is None  # nothing of the cover page
+    assert parsed.cars == [Car(63), Car(22)]
+
+
+def test_a_blank_line_inside_the_header_does_not_bring_the_cover_page_back():
+    text = DOUBLE_YELLOW.replace("        Time  17:45", " \n        Time  17:45")  # Monaco 2026
+    assert parse_decision(text).get("time") is None
+
+
 # --- corpus ---------------------------------------------------------------------------------------
 
 DECISIONS = [f for f in FIXTURES if f["status"] == "published" and f["expected"]["decision"]]

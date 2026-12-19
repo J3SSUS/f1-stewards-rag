@@ -27,6 +27,12 @@ from tests.ingestion.corpus import FIXTURES, fixture_text, ids
         ("Disqualification from qualifying", "disqualification", None),
         ("Lap time deleted", "lap_time_deleted", None),
         ("Deletion of lap time", "lap_time_deleted", None),
+        (
+            "The lap time set by the cars that went through the double waved yellow flag zone "
+            "will be cancelled",
+            "lap_time_deleted",
+            None,
+        ),
         ("No further action", "no_further_action", None),
     ],
 )

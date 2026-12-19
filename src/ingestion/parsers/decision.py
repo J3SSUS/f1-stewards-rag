@@ -10,6 +10,11 @@ difference found in E1.3 and in the fixture set).
 - A table of cars (deleted lap times, penalties after the race) gives one car per row. Its header
   and cell fragments are taken out before the labels are read: a header such as
   `Decision Car Driver Competitor` would otherwise look like the `Decision` field.
+- Without `determine the following`, the body starts after the last `Date` and `Time` header, so a
+  cover page never reaches a field.
+- Two layouts of 2022 have no `Decision` field: free text that grants a request or changes the
+  schedule, and lap times cancelled under a double yellow. Their decision is the sentence that
+  decides. Any other document without the field is a parse failure.
 - The event never comes from the PDF: its first line is not always the event name.
 """
 
@@ -21,6 +26,27 @@ _DATE = re.compile(r"^\s*(?:To .*?\s+)?Date\s+(\d{1,2} \w+ \d{4})\s*$", re.M)
 _BODY_START = re.compile(r"determine\s+the\s+following\s*:?", re.I)
 _BODY_END = re.compile(
     r"Competitors are reminded|Decisions of the Stewards are taken independently", re.I
+)
+
+_HEADER_END = re.compile(
+    r"^[^\n]*\bDate\s+\d{1,2} \w+ \d{4}[ \t]*\n\s*Time[ \t]+\d{1,2}:\d{2}[ \t]*$", re.M
+)
+
+# Decisions without a `Decision` field
+_FREE_TEXT = re.compile(
+    r"^[ \t]*(?:(?:In accordance with|Under the authority of)\b[^\n]*(?:\n[^\n]*){0,3}?"
+    r"\bthe\s+Stewards\s+(?:hereby\s+)?(?:grant|approve)\b"
+    r"|The Stewards, having received a request\b[^\n]*(?:\n[^\n]*){0,2}?\bagree\s+to\b)",
+    re.M,
+)
+_REQUEST = re.compile(r"^[ \t]*The Stewards have received a request\b", re.M)
+_SIGNATURE = re.compile(r"^[ \t]*The Stewards[ \t]*$", re.M)
+_TEAM = re.compile(r"^To The Team Manager,[ \t]*\n[ \t]*(\S[^\n]*?)[ \t]*$", re.M)
+_CAR_IN_TEXT = re.compile(
+    r"\bcar\s+(\d{1,2})(?:,\s+([^,.]+),\s+to\s|[ \t]+[–-][ \t]+([^\n]+?)[ \t]*$)", re.I | re.M
+)
+_CANCELLED_LAP_TIMES = re.compile(
+    r"^[ \t]*The\s+lap\s+times?\s+set\s+by\b[^.:]*\bwill\s+be\s+(?:deleted|cancelled)\b[^.:]*", re.M
 )
 
 LABELS = {  # label in the document -> field name
@@ -78,8 +104,8 @@ def doc_number(text: str) -> int | None:
 
 
 def body(text: str) -> str:
-    """From `determine the following` to the fixed closing text."""
-    start = _BODY_START.search(text)
+    """From `determine the following`, or else the end of the header, to the fixed closing text."""
+    start = _BODY_START.search(text) or next(reversed([*_HEADER_END.finditer(text)]), None)
     text = text[start.end() :] if start else text
     end = _BODY_END.search(text)
     return text[: end.start()] if end else text
@@ -149,8 +175,32 @@ def parse_template(text: str) -> ParsedDocument:
     )
 
 
+def _without_decision_field(text: str, parsed: ParsedDocument) -> None:
+    """Fill the decision of the two known layouts that have no `Decision` field."""
+    content = body(text)
+    if parsed.cars and (cancelled := _CANCELLED_LAP_TIMES.search(content)):
+        parsed.fields["decision"] = " ".join(cancelled.group(0).split())
+        return
+    granted = _FREE_TEXT.search(content)
+    if not granted:
+        return
+    decision = _SIGNATURE.split(content[granted.start() :], maxsplit=1)[0]
+    parsed.fields = {"decision": " ".join(decision.split())}
+    if request := _REQUEST.search(content[: granted.start()]):
+        parsed.fields["fact"] = " ".join(content[request.start() : granted.start()].split())
+    team = _TEAM.search(text)
+    competitor = team.group(1) if team else None
+    if car := _CAR_IN_TEXT.search(content):
+        driver = " ".join((car.group(2) or car.group(3)).split())
+        parsed.cars = [Car(int(car.group(1)), driver, competitor)]
+    else:  # addressed to one team, or to all of them (a change of schedule)
+        parsed.cars = [Car(None, None, competitor)] if competitor else []
+
+
 def parse_decision(text: str) -> ParsedDocument:
     parsed = parse_template(text)
+    if not parsed.get("decision"):
+        _without_decision_field(text, parsed)
     if not parsed.get("decision"):
         raise ParseError("decision without a Decision field")
     if parsed.doc_number is None:

@@ -103,7 +103,7 @@ The spike parser, extended with every difference found in E1.3:
 - The body starts after `determine the following:` and ends before `Competitors are reminded`, so the fixed closing text never adds a citation.
 - The event never comes from the PDF: its first line is not always the event name. It comes from the page the document was listed on.
 - `decision_cars`: one row per car. A table of cars (deleted lap times) gives several rows; a decision against a team gives one row with only `competitor`.
-- A document of the decision kind without a `Decision` field is a parse failure.
+- Two 2022 layouts have no `Decision` field, and the sentence that decides is the decision: free text (`the Stewards grant permission`, `hereby approve`, `agree to`) and lap times cancelled under a double yellow. Any other document of the decision kind without the field is a parse failure.
 - A parse failure stores the document with its text, its kind and `parse_error`, and no `decisions` row. It counts in `failed_docs`.
 
 ### Penalties

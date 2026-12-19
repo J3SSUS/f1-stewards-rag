@@ -227,3 +227,60 @@ def test_reparse_failed_only_fixes_a_parse_error(schema, tmp_path, failed_only):
     Pipeline(schema, report_dir=tmp_path).reparse(failed_only=failed_only)
     assert schema.execute("select parse_error from source_documents").fetchone() == (None,)
     assert schema.execute("select doc_number from decisions").fetchone() == (81,)
+
+
+def test_a_dropped_connection_is_opened_again_and_nothing_is_lost(
+    schema, empty_db_url, tmp_path, monkeypatch
+):
+    import psycopg
+
+    original = store.store_document
+    dropped = []
+
+    def drop_once(conn, downloaded, parsed):
+        if parsed.doc_number == 80 and not dropped:
+            dropped.append(True)
+            conn.close()  # what Supabase did after an hour: the next statement fails
+        return original(conn, downloaded, parsed)
+
+    monkeypatch.setattr(store, "store_document", drop_once)
+    fetcher = FakeFetcher(ROWS)
+    pipeline = Pipeline(
+        psycopg.connect(empty_db_url, autocommit=True),
+        fetcher,
+        schedule=lambda s: CALENDAR,
+        extract=bytes.decode,
+        report_dir=tmp_path,
+        reconnect=lambda: psycopg.connect(empty_db_url, autocommit=True),
+    )
+    report = pipeline.backfill(date(2026, 1, 1), date(2026, 12, 31))
+    assert dropped and report.new_docs == 2 and report.failed_docs == 0
+    assert schema.execute(
+        "select count(*) from source_documents where status = 'published'"
+    ).fetchone() == (2,)
+    assert schema.execute("select status from ingestion_runs").fetchone() == ("succeeded",)
+
+
+def test_without_a_connection_the_run_stops_instead_of_failing_every_document(
+    schema, empty_db_url, tmp_path, monkeypatch
+):
+    import psycopg
+
+    original = store.store_document
+
+    def drop(conn, downloaded, parsed):
+        conn.close()
+        return original(conn, downloaded, parsed)
+
+    monkeypatch.setattr(store, "store_document", drop)
+    pipeline = Pipeline(
+        psycopg.connect(empty_db_url, autocommit=True),
+        FakeFetcher(ROWS),
+        schedule=lambda s: CALENDAR,
+        extract=bytes.decode,
+        report_dir=tmp_path,
+        reconnect=lambda: psycopg.connect(empty_db_url, autocommit=True),
+    )
+    with pytest.raises(psycopg.OperationalError):
+        pipeline.backfill(date(2026, 1, 1), date(2026, 12, 31))
+    assert schema.execute("select status from ingestion_runs").fetchone() == ("failed",)

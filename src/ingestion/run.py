@@ -22,6 +22,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import psycopg
 from psycopg.conninfo import conninfo_to_dict
 
 from src.common.config import ROOT, Settings
@@ -84,6 +85,7 @@ class Pipeline:
     extract: Callable[[bytes], str] = pdf_raw_text
     report_dir: Path = REPORT_DIR
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
+    reconnect: Callable[[], object] | None = None  # a new connection when the old one dropped
 
     def __post_init__(self):
         self.aliases = load_aliases()
@@ -142,6 +144,18 @@ class Pipeline:
                 parsed.links.append(store.LinkRow(link.relation, target, link.doc_number))
         return parsed
 
+    def _write(self, store_one: Callable[..., object], *args) -> None:
+        """Run one document's transaction. A dropped connection (Supabase closes long-lived
+        ones) is opened again and the document retried once; if that fails too the run stops,
+        because every later document would fail the same way."""
+        try:
+            store_one(self.conn, *args)
+        except psycopg.OperationalError:
+            if not self.conn.closed or self.reconnect is None:
+                raise
+            self.conn = self.reconnect()
+            store_one(self.conn, *args)
+
     # --- runs ---------------------------------------------------------------------------------
 
     def _start(self, mode: str, start: date, end: date) -> None:
@@ -153,6 +167,8 @@ class Pipeline:
         ).fetchone()
 
     def _finish(self, status: str = "succeeded") -> Report:
+        if self.conn.closed and self.reconnect is not None:
+            self.conn = self.reconnect()
         store.fill_link_targets(self.conn)
         self._outcomes()
         if self.matcher:
@@ -166,6 +182,13 @@ class Pipeline:
         )
         self.report.write(self.report_dir)
         return self.report
+
+    def _close_failed(self) -> None:
+        """Close an interrupted run: a dropped connection is opened again to record it."""
+        if self.conn.closed and self.reconnect is not None:
+            self.conn = self.reconnect()
+        if not self.conn.closed:
+            self._finish("failed")
 
     def _outcomes(self) -> None:
         found = []
@@ -220,7 +243,7 @@ class Pipeline:
                     self._event(season, fia_name, path, start, end, wanted, urls, dry_run)
         except BaseException:
             if not dry_run:
-                self._finish("failed")
+                self._close_failed()
             raise
         if dry_run:
             self.report.write(self.report_dir)
@@ -279,7 +302,9 @@ class Pipeline:
             parsed = self.parse(listed.title, raw, listed.doc_number, season, event.name, event_id)
             if text_error:
                 parsed.kind, parsed.parse_error, parsed.decision = "unknown", text_error, None
-            store.store_document(self.conn, downloaded, parsed)
+            self._write(store.store_document, downloaded, parsed)
+        except psycopg.OperationalError:
+            raise  # the database is gone: stop, the next run resumes from the cache
         except Exception as error:  # noqa: BLE001 - the transaction left nothing behind
             self._fail(listed, season, event.name, f"store: {error}")
             return
@@ -308,7 +333,9 @@ class Pipeline:
             number = fia_site.doc_number_from_title(title)
             try:
                 parsed = self.parse(title, raw, number, season_, event, event_id)
-                store.store_parse(self.conn, doc_id, event_id, parsed)
+                self._write(store.store_parse, doc_id, event_id, parsed)
+            except psycopg.OperationalError:
+                raise
             except Exception as error:  # noqa: BLE001
                 self._fail(listed, season_, event, f"store: {error}")
                 continue
@@ -341,18 +368,26 @@ def main(argv: list[str] | None = None) -> int:
     reparse.add_argument("--season", type=int)
     args = parser.parse_args(argv)
 
-    import psycopg
-
     settings = Settings()
     settings.require("database_url")
     url = settings.database_url.get_secret_value()
     check_url(url, settings)
-    with psycopg.connect(url, autocommit=True) as conn:
+
+    def connect():
+        # keepalives: a connection idle between two documents is not dropped by the network
+        return psycopg.connect(
+            url, autocommit=True, keepalives=1, keepalives_idle=30, keepalives_interval=10
+        )
+
+    pipeline = Pipeline(connect(), reconnect=connect)
+    try:
         if args.command == "backfill":
-            pipeline = Pipeline(conn, Fetcher(load_config()))
+            pipeline.fetcher = Fetcher(load_config())
             report = pipeline.backfill(args.start, args.end, args.event, args.dry_run)
         else:
-            report = Pipeline(conn).reparse(args.failed_only, args.season)
+            report = pipeline.reparse(args.failed_only, args.season)
+    finally:
+        pipeline.conn.close()
     print(
         f"run {report.run_id}: {report.new_docs} new, {report.failed_docs} failed, "
         f"{len(report.skipped_titles)} skipped, {len(report.unmatched_events)} unmatched events, "
