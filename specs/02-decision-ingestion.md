@@ -165,7 +165,7 @@ The spike parser, extended with every difference found in E1.3:
 
 ```
 uv run python -m src.ingestion.run backfill --from 2022-01-01 --to 2026-12-31 [--event "Monaco Grand Prix"] [--dry-run]
-uv run python -m src.ingestion.run reparse [--failed-only] [--season 2023]
+uv run python -m src.ingestion.run reparse [--failed-only] [--season 2023] [--event "Monaco Grand Prix"]
 uv run python -m scripts.fetch_fixtures
 ```
 

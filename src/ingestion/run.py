@@ -2,7 +2,8 @@
 
     uv run python -m src.ingestion.run backfill --from 2022-01-01 --to 2026-12-31 \\
         [--event "Monaco Grand Prix"] [--dry-run]
-    uv run python -m src.ingestion.run reparse [--failed-only] [--season 2023]
+    uv run python -m src.ingestion.run reparse [--failed-only] [--season 2023] \\
+        [--event "Monaco Grand Prix"]
 
 `backfill` loads the FastF1 calendar, reads the FIA season and event pages, downloads the
 stewards' documents that are not stored yet and parses them, one transaction per document.
@@ -318,7 +319,9 @@ class Pipeline:
         if parsed.parse_error:
             self._fail(listed, season, event.name, f"parse: {parsed.parse_error}")
 
-    def reparse(self, failed_only: bool = False, season: int | None = None) -> Report:
+    def reparse(
+        self, failed_only: bool = False, season: int | None = None, event_filter: str | None = None
+    ) -> Report:
         query = """select d.doc_id, d.event_id, e.season, e.name, e.event_date, d.title,
                           d.raw_text, d.url, d.parse_error
                    from source_documents d join events e using (event_id)
@@ -328,6 +331,11 @@ class Pipeline:
         if season:
             query += " and e.season = %(season)s"
         rows = self.conn.execute(query + " order by d.doc_id", {"season": season}).fetchall()
+        if event_filter:
+            wanted = normalise_event_name(event_filter, self.sponsors)
+            rows = [r for r in rows if normalise_event_name(r[3], self.sponsors) == wanted]
+            if not rows:  # a misspelt name must not look like a run that had nothing to do
+                raise SystemExit(f"No stored documents to reparse for the event {event_filter!r}.")
         dates = [row[4] for row in rows if row[4]] or [self.now().date()]
         self._start("reparse", min(dates), max(dates))
         self.matcher = EventMatcher(load_events(self.conn), self.aliases)
@@ -385,6 +393,7 @@ def main(argv: list[str] | None = None) -> int:
     reparse = commands.add_parser("reparse")
     reparse.add_argument("--failed-only", action="store_true")
     reparse.add_argument("--season", type=int)
+    reparse.add_argument("--event")
     args = parser.parse_args(argv)
 
     settings = Settings()
@@ -398,7 +407,7 @@ def main(argv: list[str] | None = None) -> int:
             pipeline.fetcher = Fetcher(load_config())
             report = pipeline.backfill(args.start, args.end, args.event, args.dry_run)
         else:
-            report = pipeline.reparse(args.failed_only, args.season)
+            report = pipeline.reparse(args.failed_only, args.season, args.event)
     finally:
         pipeline.conn.close()
     print(

@@ -221,6 +221,19 @@ def test_reparse_keeps_decision_id(schema, tmp_path):
     ).fetchone() == ("reparse", "succeeded")
 
 
+def test_reparse_of_one_event_leaves_the_others_alone(schema, tmp_path):
+    run(schema, tmp_path)
+    schema.execute("insert into events (season, name) values (2026, 'Austrian Grand Prix')")
+    schema.execute("update decisions set penalty_type = 'other'")
+    query = "select penalty_type from decisions"
+    with pytest.raises(SystemExit, match="Austrian"):  # an event without documents
+        Pipeline(schema, report_dir=tmp_path).reparse(event_filter="Austrian Grand Prix")
+    assert schema.execute(query).fetchone() == ("other",)
+    assert schema.execute("select count(*) from ingestion_runs").fetchone() == (1,)
+    Pipeline(schema, report_dir=tmp_path).reparse(season=2026, event_filter="MONACO GRAND PRIX")
+    assert schema.execute(query).fetchone() == ("time_penalty",)
+
+
 @pytest.mark.parametrize("failed_only", [True])
 def test_reparse_failed_only_fixes_a_parse_error(schema, tmp_path, failed_only):
     run(schema, tmp_path, rows=[row("Doc 81 - Infringement - Car 12", "81.pdf")])
