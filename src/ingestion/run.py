@@ -28,6 +28,7 @@ from psycopg.conninfo import conninfo_to_dict
 from src.common.config import ROOT, Settings
 from src.ingestion import fia_site, store
 from src.ingestion.citations import parse_citations
+from src.ingestion.decision_overrides import correct_fields, load_decision_overrides
 from src.ingestion.events import (
     Event,
     EventMatcher,
@@ -91,6 +92,7 @@ class Pipeline:
         self.aliases = load_aliases()
         self.sponsors = self.aliases.sponsor_words
         self.overrides = load_overrides()
+        self.decision_overrides = load_decision_overrides()
         self.event_ids: dict[tuple[int, str], int] = {}
         self.matcher: EventMatcher | None = None
 
@@ -121,6 +123,9 @@ class Pipeline:
             except ParseError as error:
                 parsed.parse_error = str(error)
             else:
+                fields.fields = correct_fields(
+                    fields.fields, season, event, number, self.decision_overrides
+                )
                 penalty = parse_penalty(fields.get("decision"))
                 cited = parse_citations(fields.get("infringement") or "")
                 parsed.decision = store.DecisionRow(

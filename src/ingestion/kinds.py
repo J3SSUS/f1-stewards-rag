@@ -66,6 +66,9 @@ _REPORT_TEXT = re.compile(
     r"From The FIA Formula 1 Technical Delegate",
     re.I,
 )
+# free text that decides, even if it mentions a review ("permit a curfew exemption for the team
+# representatives involved in the right of review hearing", Miami 2024 doc 5)
+_PERMISSION_TEXT = re.compile(r"^\s*The Stewards\s+permit\b", re.M)
 _PROTEST_TEXT = re.compile(r"\bprotest (?:was|has been) lodged|\bhaving received a protest\b", re.I)
 
 
@@ -109,6 +112,6 @@ def classify(title: str, text: str | None) -> str:
     if by_title == DECISION and not has_decision_template(text):
         if _REPORT_TEXT.search(text):
             return OTHER  # "Car 6 - Alleged Race suspension infringement" (Monaco 2026 doc 81)
-        if _REVIEW_TEXT.search(text):
+        if _REVIEW_TEXT.search(text) and not _PERMISSION_TEXT.search(text):
             return REVIEW
     return by_title or kind_from_text(text)

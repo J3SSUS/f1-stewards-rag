@@ -521,6 +521,29 @@ def test_wordings_of_a_free_text_decision(text, start):
     assert parse_decision(f"{text}\n{TRAILING_HEADER}").get("decision").startswith(start)
 
 
+@pytest.mark.parametrize(
+    ("text", "start", "end"),
+    [
+        (  # Sao Paulo 2024 doc 67
+            "The Stewards, with the authority given to them under Article 11.9.3.r  of the FIA\n"
+            "International Sporting Code, reduce the race distance to 69 laps.",
+            "The Stewards, with the authority",
+            "to 69 laps.",
+        ),
+        (  # Miami 2024 doc 5
+            "The Stewards permit a curfew exemption for the representatives of Example F1\n"
+            "Team involved in the right of review hearing.",
+            "The Stewards permit",
+            "review hearing.",
+        ),
+    ],
+)
+def test_free_text_that_opens_with_the_stewards(text, start, end):
+    parsed = parse_decision(f"2024 EXAMPLE GRAND PRIX\n{text}\n{TRAILING_HEADER}")
+    assert parsed.get("decision").startswith(start) and parsed.get("decision").endswith(end)
+    assert parsed.cars == []
+
+
 def test_a_change_of_driver_names_the_new_car():
     text = (
         HEADER_2022 + "In accordance with Article 32.2 of the Regulations, the Stewards grant\n"

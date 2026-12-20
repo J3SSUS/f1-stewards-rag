@@ -41,7 +41,9 @@ _FREE_TEXT = re.compile(
     r"^[ \t]*(?:(?:In accordance with|Under the authority of)\b[^\n]*(?:\n[^\n]*){0,3}?"
     r"\b(?:the\s+Stewards|we)\s+(?:hereby\s+)?"
     r"(?:grant|approve|modify|amend|make\s+the\s+following\s+determination)\b"
-    r"|The Stewards, having received a request\b[^\n]*(?:\n[^\n]*){0,2}?\bagree\s+to\b)"
+    r"|The Stewards, having received a request\b[^\n]*(?:\n[^\n]*){0,2}?\bagree\s+to\b"
+    r"|The Stewards,\s+with\s+the\s+authority\s+given\s+to\s+them\s+under\b"
+    r"|The Stewards\s+permit\b)"
     r"|\bthe\s+Stewards,?\s+determine\s+that\b"
     r"|\bIn accordance with Article [^,]*,\s+(?:he|she)\s+will\s+be\s+replaced\s+by\b",
     re.M,

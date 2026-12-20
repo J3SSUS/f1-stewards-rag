@@ -119,3 +119,11 @@ def test_a_report_of_the_technical_delegate_is_other_whatever_its_title():
     )
     assert classify("Doc 81 - Car 6 - Alleged Race suspension infringement", report) == "other"
     assert classify("Doc 41 - Car 01; CDS not functioning", report) == "other"
+
+
+def test_a_permission_that_mentions_a_review_hearing_is_a_decision():
+    text = (
+        "The Stewards permit a curfew exemption for the team representatives involved in the\n"
+        "Example F1 Team right of review hearing."
+    )
+    assert classify("Decision - Curfew Exemption", text) == "decision"

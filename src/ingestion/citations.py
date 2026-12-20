@@ -23,6 +23,8 @@ _CODES = [  # first match wins: "Sporting Regulations" before "Regulations"
 ]
 _CLAUSE_BREAK = re.compile(r"\s+and\s+(?=non-|Breach\b|Articles?\b|Appendix\b)", re.I)
 _LEAD = re.compile(r"^\s*(?:Breach\s+of|non-\s*compliance\s+with)\s+", re.I)
+# "Breach of 40.9 of the ..." (Australia 2024 doc 43): the word Article is missing
+_BARE_NUMBER = re.compile(r"\b(Breach\s+of|compliance\s+with)\s+(?=[A-F]?\d+\.\d)", re.I)
 _LIST = re.compile(rf"{refs.ART_WORD}\s*({refs.ARTICLE}(?:\s*(?:,|&|and)\s*{refs.ARTICLE})*)")
 _ONE = re.compile(refs.ARTICLE)
 
@@ -61,7 +63,8 @@ def _refs(code: str, clause: str) -> list[str]:
 
 
 def parse_citations(infringement: str) -> Citations:
-    clauses = [c for c in _CLAUSE_BREAK.split(" ".join(infringement.split())) if c.strip()]
+    text = _BARE_NUMBER.sub(r"\1 Article ", " ".join(infringement.split()))
+    clauses = [c for c in _CLAUSE_BREAK.split(text) if c.strip()]
     codes = [_code(clause) for clause in clauses]
     for i in range(len(codes) - 2, -1, -1):  # a clause without a code takes the next one's
         if codes[i] is False:

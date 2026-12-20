@@ -1,0 +1,11 @@
+{
+  "overrides": [
+    {
+      "season": 2024,
+      "event": "Austrian Grand Prix",
+      "doc_number": 64,
+      "fields": {"fact": "decision", "infringement": "fact", "decision": "infringement"},
+      "reason": "The FIA document has its three fields shifted: Fact holds the breach, Infringement the 5 second penalty, Decision the speeding."
+    }
+  ]
+}
