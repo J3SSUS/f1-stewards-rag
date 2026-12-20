@@ -52,7 +52,8 @@ DECISION, SUMMONS, REVIEW = "decision", "summons", "right_of_review"
 PROTEST, OTHER, UNKNOWN = "protest", "other", "unknown"
 
 _TITLE_RULES = [  # first match wins
-    (OTHER, r"\b(information|communication|withdrawal|deposit)\b"),
+    # a Competition Visa lists the "Right of Review Fee": never a review (2026)
+    (OTHER, r"\b(information|communication|withdrawal|deposit|visa)\b"),
     (SUMMONS, r"\bsummons\b"),
     (REVIEW, r"\b(right of review|petition)\b"),
     (PROTEST, r"\bprotests?\b"),

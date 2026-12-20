@@ -575,6 +575,103 @@ def test_a_table_row_can_name_a_place_of_the_track():
     assert parsed.get("decision").startswith("Lap times shown disallowed")
 
 
+# --- layouts of 2025 ---
+
+
+def test_permission_granted_without_citing_an_article():  # Azerbaijan doc 33
+    parsed = parse_decision(
+        "The Stewards have received a request from Example F1 Team to allow Car 31 to start the\n"
+        "race.\nThe Stewards grant permission for Car 31, Ada Example to start the race.\n"
+        "The Stewards\nFrom The Stewards\nTo The Team Manager,\nExample F1 Team\nDocument 33\n"
+        "Date 20 September 2025\nTime 21:02\nAnna Example Bruno Example\n"
+    )
+    assert parsed.get("decision") == (
+        "The Stewards grant permission for Car 31, Ada Example to start the race."
+    )
+    assert parsed.get("fact").startswith("The Stewards have received a request")
+    assert parsed.cars == [Car(31, "Ada Example", "Example F1 Team")]
+
+
+def test_the_stewards_decide_that_after_a_report():  # China doc 13
+    text = (
+        "The Stewards, having received a report from the FIA Technical Delegate (Document 7) that\n"
+        "team personnel were within the circuit during the curfew period,\ndecide that the teams "
+        "will not be required to utilise one of the exemptions.\n"
+    )
+    parsed = parse_decision(text + TRAILING_HEADER)
+    assert parsed.get("decision").startswith("The Stewards, having received a report")
+    assert parsed.get("decision").endswith("one of the exemptions.")
+
+
+def test_a_label_without_a_space_before_its_value():  # Azerbaijan doc 31
+    text = COLON_LABELS.replace("Infringement: Breach", "InfringementBreach")
+    assert parse_decision(text).get("infringement").startswith("Breach of Article 12.2.1.k")
+
+
+def test_numbered_decisions_and_the_competitor_they_penalise():  # Belgium doc 49
+    decision = "Decision: In relation to Article 12.2.1.k, a Reprimand."
+    numbered = (
+        "Decision 1:\n \nDecision 2:\n \nCompetitor: Reprimand in relation to Article 34.8\n"
+        " \nNo Further Action in relation to Causing a Collision"
+    )
+    parsed = parse_decision(COLON_LABELS.replace(decision, numbered))
+    assert parsed.get("decision") == (
+        "Competitor: Reprimand in relation to Article 34.8 "
+        "No Further Action in relation to Causing a Collision"
+    )
+    assert parsed.get("competitor") == "Example F1 Team"
+    assert parsed.get("reason") == "1. The words caused offence."
+
+
+# --- layouts of 2026 ---
+
+ELIGIBLE = """2026 EXAMPLE GRAND PRIX
+In accordance with Article B2.4.3b of the FIA F1 Regulations, the Stewards determine the following
+F1 Cars are eligible to start the Race:
+ 
+1. 87 - Ada Example – Example F1 Team
+2. 18 - Ben Example – Sample Racing
+ 
+The F1 Cars will be placed on the grid in accordance with Article B2.5.4 of the FIA F1 Regulations.
+"""
+
+
+def test_a_list_of_cars_eligible_to_start():  # Spain doc 55, Singapore doc 71
+    parsed = parse_decision(ELIGIBLE + CLOSING + TRAILING_HEADER)
+    assert parsed.get("decision").startswith("F1 Cars are eligible to start the Race:")
+    assert parsed.get("decision").endswith("of the FIA F1 Regulations.")
+    assert parsed.cars == [
+        Car(87, "Ada Example", "Example F1 Team"),
+        Car(18, "Ben Example", "Sample Racing"),
+    ]
+    one = ELIGIBLE.replace("Cars are", "Car is").replace(
+        "2. 18 - Ben Example – Sample Racing\n", ""
+    )
+    assert parse_decision(one.replace("1. 87", ".  87") + TRAILING_HEADER).cars == [
+        Car(87, "Ada Example", "Example F1 Team")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "start"),
+    [
+        (  # Australia doc 43: the permission inside a long sentence
+            "Taking into account the reasons set out above, which the Stewards consider to be "
+            "compelling, the\nStewards grant permission for Car 18, Ada Example, to start the "
+            "Race.",
+            "the Stewards grant permission",
+        ),
+        (  # Spain doc 31
+            "The Stewards, exercising their authority given under Article 11.7.3.r of the FIA\n"
+            "International Sporting Code, decided to temporarily stop Free Practice 3.",
+            "The Stewards, exercising",
+        ),
+    ],
+)
+def test_free_text_wordings_of_2026(text, start):
+    assert parse_decision(f"{text}\n{TRAILING_HEADER}").get("decision").startswith(start)
+
+
 # --- corpus ---------------------------------------------------------------------------------------
 
 DECISIONS = [f for f in FIXTURES if f["status"] == "published" and f["expected"]["decision"]]

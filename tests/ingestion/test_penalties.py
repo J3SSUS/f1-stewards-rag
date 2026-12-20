@@ -74,3 +74,8 @@ def test_penalty_of_every_fixture_decision(fixture):
     assert (
         asdict(parse_penalty(parsed.get("decision"))) == fixture["expected"]["decision"]["penalty"]
     )
+
+
+def test_the_lap_time_of_a_car_deleted():  # Bahrain 2025 doc 31: a lap time has a full stop
+    decision = "The lap time of 1:31.998 of Car 27 recorded in Q1 is deleted."
+    assert parse_penalty(decision).type == "lap_time_deleted"

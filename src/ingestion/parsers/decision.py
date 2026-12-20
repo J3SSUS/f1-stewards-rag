@@ -43,7 +43,11 @@ _FREE_TEXT = re.compile(
     r"(?:grant|approve|modify|amend|make\s+the\s+following\s+determination)\b"
     r"|The Stewards, having received a request\b[^\n]*(?:\n[^\n]*){0,2}?\bagree\s+to\b"
     r"|The Stewards,\s+with\s+the\s+authority\s+given\s+to\s+them\s+under\b"
-    r"|The Stewards\s+permit\b)"
+    r"|The Stewards,\s+having\s+received\s+a\s+report\b[^\n]*(?:\n[^\n]*){0,6}?\bdecide\s+that\b"
+    r"|The Stewards,\s+exercising\s+their\s+authority\b"
+    r"|The Stewards\s+(?:permit|grant\s+permission)\b"
+    r"|F1\s+Cars?\s+(?:is|are)\s+eligible\s+to\s+start\b)"  # after "determine the following"
+    r"|\bthe\s+Stewards\s+grant\s+permission\b"  # inside a sentence (Australia 2026 doc 43)
     r"|\bthe\s+Stewards,?\s+determine\s+that\b"
     r"|\bIn accordance with Article [^,]*,\s+(?:he|she)\s+will\s+be\s+replaced\s+by\b",
     re.M,
@@ -53,10 +57,16 @@ _SIGNATURE = re.compile(r"^[ \t]*The Stewards[ \t]*$", re.M)
 _TEAM = re.compile(r"^To The Team Manager,[ \t]*(?:\n[ \t]*)?(?!Date\b)(\S[^\n]*?)[ \t]*$", re.M)
 _CAR_IN_TEXT = [  # first match wins
     re.compile(r"\bdriver,\s+(?P<driver>[^,.]+),\s+with\s+the\s+car\s+number\s+(?P<car>\d{1,2})\b"),
-    re.compile(r"\bcar\s+(?P<car>\d{1,2}),\s+(?P<driver>[^,.]+),\s+to\s", re.I),
+    re.compile(r"\bcar\s+(?P<car>\d{1,2}),\s+(?P<driver>[^,.]+?),?\s+to\s", re.I),
     re.compile(r"\bcar\s+(?P<car>\d{1,2})[ \t]+[–-][ \t]+(?P<driver>[^\n]+?)[ \t]*$", re.I | re.M),
     re.compile(r"\bconcerning\s+car\s+(?P<car>\d{1,2})\b(?P<driver>)", re.I),
 ]
+# "1. 87 - Ada Example – Example F1 Team" or ".  6 - Ada Example – Example F1 Team"
+_ELIGIBLE_CAR = re.compile(
+    r"^[ \t]*(?:\d{1,2}\.|\.)?[ \t]*(\d{1,2})[ \t]+-[ \t]+"  # number and car
+    r"(\S[^\n–]*?)[ \t]+–[ \t]+(\S[^\n]*?)[ \t]*$",  # driver – team
+    re.M,
+)
 _CANCELLED_LAP_TIMES = re.compile(
     r"^[ \t]*The\s+lap\s+times?\s+set\s+by\b[^.:]*\bwill\s+be\s+(?:deleted|cancelled)\b[^.:]*", re.M
 )
@@ -76,9 +86,13 @@ LABELS = {  # label in the document -> field name
     "Note": "note",
 }
 _LABEL = re.compile(  # "Decision of the Stewards" is a heading of free text, not the field
-    r"^[ \t]*(" + "|".join(re.escape(label) for label in LABELS) + r"):?(?=\s)(?! of the Stewards)",
-    re.M,
+    r"^[ \t]*("
+    + "|".join(re.escape(label) for label in LABELS)
+    + r"):?(?=\s|Breach\b)(?! of the Stewards)",
+    re.M,  # "InfringementBreach of ...": no space after the label (Azerbaijan 2025 doc 31)
 )
+# "Decision 1:" and "Decision 2:" (Belgium 2025 doc 49): one field, the first one opens it
+_NUMBERED_DECISION = re.compile(r"^([ \t]*Decision)[ \t]+(\d)[ \t]*:", re.M)
 
 # A row of a table of cars: [row number] [place, as "(T1)", "(Pit Entry)" or a number] car,
 # then a capitalised name, and a time of day, a lap time or a penalty further on the line.
@@ -146,6 +160,7 @@ def _split_table(lines: list[str]) -> tuple[list[str], list[Car]]:
 
 
 def _fields(text: str) -> dict[str, str]:
+    text = _NUMBERED_DECISION.sub(lambda m: f"{m[1]}:" if m[2] == "1" else "", text)
     parts = _LABEL.split(text)
     found: dict[str, str] = {}
     pairs = list(zip(parts[1::2], parts[2::2], strict=True))
@@ -155,6 +170,8 @@ def _fields(text: str) -> dict[str, str]:
         # again...") belongs to it. Only `Note` ends it.
         if merged and merged[-1][0] in ("Reason", "Reasoned Decision") and label != "Note":
             merged[-1][1] += label + value
+        elif label == "Competitor" and merged and merged[-1][0] == "Decision":
+            merged[-1][1] += f"{label}:{value}"  # "Competitor: Reprimand": who is penalised
         else:
             merged.append([label, value])
     for label, value in merged:
@@ -205,6 +222,9 @@ def _without_decision_field(text: str, parsed: ParsedDocument) -> None:
     parsed.fields = {"decision": " ".join(decision.split())}
     if request := _REQUEST.search(content[: granted.start()]):
         parsed.fields["fact"] = " ".join(content[request.start() : granted.start()].split())
+    if eligible := _ELIGIBLE_CAR.findall(decision):  # a list of cars allowed to start (2026)
+        parsed.cars = [Car(int(car), driver, team) for car, driver, team in eligible]
+        return
     team = _TEAM.search(text)
     competitor = team.group(1) if team else None
     if car := next(filter(None, (p.search(content) for p in _CAR_IN_TEXT)), None):

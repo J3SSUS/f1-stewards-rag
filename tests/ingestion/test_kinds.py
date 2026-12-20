@@ -127,3 +127,8 @@ def test_a_permission_that_mentions_a_review_hearing_is_a_decision():
         "Example F1 Team right of review hearing."
     )
     assert classify("Decision - Curfew Exemption", text) == "decision"
+
+
+def test_a_competition_visa_is_never_a_review():
+    text = "F1 VISA INFORMATION\nProtest Fee €20,000\nRight of Review Fee €20,000\n"
+    assert classify("Doc 1 - Competition Visa", text) == "other"

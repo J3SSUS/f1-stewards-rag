@@ -99,3 +99,10 @@ def test_sporting_regulation_in_the_singular():
 def test_a_breach_without_the_word_article():
     cited = parse_citations("Breach of 40.9 of the FIA Formula One Sporting Regulations.")
     assert cited.citations == [("F1_SPORTING_REGULATIONS", "40.9")] and not cited.unsupported
+
+
+def test_a_misspelt_sporting_regulations():  # Great Britain 2025 doc 25
+    cited = parse_citations(
+        "Breach of Article 37.6 (a) of the FIA Formula One Sporting Regualtions."
+    )
+    assert cited.citations == [("F1_SPORTING_REGULATIONS", "37.6a")] and not cited.unsupported
