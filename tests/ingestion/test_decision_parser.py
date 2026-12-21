@@ -672,6 +672,37 @@ def test_free_text_wordings_of_2026(text, start):
     assert parse_decision(f"{text}\n{TRAILING_HEADER}").get("decision").startswith(start)
 
 
+# --- found in the decisions stored as `other` (2026-12-20) ---
+
+
+def test_a_withdrawal_approved_is_a_decision_on_the_car():  # Saudi Arabia 2022 doc 42
+    text = (
+        HEADER_2022
+        + "The Stewards have received a request from the Example F1 Team, to withdraw Car 47 "
+        "from the\nCompetition following the qualifying incident.\nThis request is approved. "
+        "The grid positions will be determined in accordance with Article 42.4 of the\nFormula "
+        "One Sporting Regulations.\n \nThe Stewards\nAda Example Ben Example\n"
+    )
+    parsed = parse_decision(text)
+    assert parsed.get("decision").startswith("This request is approved.")
+    assert parsed.get("fact").startswith("The Stewards have received a request")
+    assert parsed.cars == [Car(47, None, "Example F1 Team")]
+
+
+def test_a_table_of_cars_without_times():  # Austria 2022 doc 49
+    text = HEADER_2022 + (
+        "determine the following:\nSession Sprint\nFact The competitors below communicated "
+        "during the formation lap at\n16:33.\n \nDecision Car Driver Competitor\n"
+        "1 47 Ada Example Example F1 Team\n2 3 Ben Example Sample Racing\n"
+        "Offence Alleged breach of Article 33.1 of the FIA Formula One Sporting Regulations.\n"
+        "Decision No Further Action\nReason The messages were permitted.\n"
+    )
+    parsed = parse_decision(text)
+    assert parsed.get("decision") == "No Further Action"
+    assert parsed.get("fact").endswith("formation lap at 16:33.")
+    assert parsed.cars == [Car(47), Car(3)]
+
+
 # --- corpus ---------------------------------------------------------------------------------------
 
 DECISIONS = [f for f in FIXTURES if f["status"] == "published" and f["expected"]["decision"]]

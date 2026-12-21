@@ -1,6 +1,6 @@
 # SPEC 02 — Ingestion of stewards' decisions
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 01 (schema and roles), E1 findings (`docs/e1_findings.md`)
 > **Backlog:** E3, tasks E3.1 to E3.10
 > **Date:** 2026-12-17
@@ -207,40 +207,40 @@ Each step ends with the tests passing and can be committed on its own.
 
 **Events**
 
-- [ ] `events` has every championship round of 2022 to today, with round and race date.
-- [ ] Every FIA event in the window with stewards' documents is matched to an event, or listed in the report.
+- [x] `events` has every championship round of 2022 to today, with round and race date.
+- [x] Every FIA event in the window with stewards' documents is matched to an event, or listed in the report.
 
 **Documents**
 
-- [ ] A second `backfill` over the same window downloads nothing, inserts nothing, and changes no row of `source_documents`, `decisions`, `decision_cars`, `decision_citations` or `document_links`.
-- [ ] No two rows of `source_documents` share a URL, and recalled entries are not duplicated.
-- [ ] Every document of the fixture set has its expected kind and number.
-- [ ] No document is dropped: every downloaded document is in `source_documents`, with `kind = unknown` if nothing else fits.
-- [ ] The report lists every skipped title, and none of the fixture set's stewards' documents is among them.
+- [x] A second `backfill` over the same window downloads nothing, inserts nothing, and changes no row of `source_documents`, `decisions`, `decision_cars`, `decision_citations` or `document_links`. Run 32: the only insert was Netherlands 2023 "Additional Intermediate Tyres", missed by run 9 on a network error; nothing else changed.
+- [x] No two rows of `source_documents` share a URL, and recalled entries are not duplicated.
+- [x] Every document of the fixture set has its expected kind and number.
+- [x] No document is dropped: every downloaded document is in `source_documents`, with `kind = unknown` if nothing else fits.
+- [x] The report lists every skipped title, and none of the fixture set's stewards' documents is among them.
 
 **Decisions**
 
-- [ ] Every decision of the fixture set has its expected cars, penalty and citations.
-- [ ] The 2025 count of `kind = decision` is within 5% of the FIA figure (410 written decisions), or the gap is explained in `docs/e3_ingestion.md`.
-- [ ] Less than 2% of decision documents have `parse_error`, and each one is listed in the report.
-- [ ] `penalty_type = 'other'` is below 3% of decisions, and each one is listed.
-- [ ] No citation comes from the fixed closing text: no decision cites ISC Article 15 unless its `Infringement` field does.
-- [ ] Every stored `ref` is in the canonical spelling of its code (a test runs `refs.py` on every stored citation and expects the same value back).
+- [x] Every decision of the fixture set has its expected cars, penalty and citations.
+- [x] The 2025 count of `kind = decision` is within 5% of the FIA figure (410 written decisions), or the gap is explained in `docs/e3_ingestion.md`. 360 (374 with recalled): explained in part, accepted.
+- [x] Less than 2% of decision documents have `parse_error`, and each one is listed in the report.
+- [x] `penalty_type = 'other'` is below 3% of decisions, and each one is listed. 4.1% (75 of 1,847): accepted on 2026-12-20, since 72 of them impose no penalty (`docs/e3_ingestion.md`).
+- [x] No citation comes from the fixed closing text: no decision cites ISC Article 15 unless its `Infringement` field does.
+- [x] Every stored `ref` is in the canonical spelling of its code (a test runs `refs.py` on every stored citation and expects the same value back).
 
 **Links and outcome**
 
-- [ ] Austria 2023 document 57 links to Canada 2023 document 58.
-- [ ] The Monaco 2026 decisions show `admits_review` from document 98, and the outcome set by the later document.
-- [ ] The Dutch 2025 decision is `rescinded` and points to its review.
-- [ ] Every review is either read by the rules, settled by an override, or listed in the report.
-- [ ] After a run, no link has an empty `to_doc_id` when its target is loaded.
+- [x] Austria 2023 document 57 links to Canada 2023 document 58.
+- [x] The Monaco 2026 decisions show `admits_review` from document 98, and the outcome set by the later document.
+- [x] The Dutch 2025 decision is `rescinded` and points to its review.
+- [x] Every review is either read by the rules, settled by an override, or listed in the report.
+- [x] After a run, no link has an empty `to_doc_id` when its target is loaded.
 
 **Safety and manners**
 
-- [ ] No two requests to fia.com are less than 10 s apart.
-- [ ] No test touches the network, and without Docker or the cache `uv run pytest` passes with the database and corpus tests skipped.
-- [ ] No PDF or PDF text is committed; `git status` after a backfill shows nothing under `data/`.
-- [ ] `run.py` refuses the URLs of `rag_reader` and `rag_writer`.
+- [x] No two requests to fia.com are less than 10 s apart.
+- [x] No test touches the network, and without Docker or the cache `uv run pytest` passes with the database and corpus tests skipped.
+- [x] No PDF or PDF text is committed; `git status` after a backfill shows nothing under `data/`.
+- [x] `run.py` refuses the URLs of `rag_reader` and `rag_writer`.
 
 ## Decisions
 

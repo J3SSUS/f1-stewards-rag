@@ -49,6 +49,7 @@ _FREE_TEXT = re.compile(
     r"|F1\s+Cars?\s+(?:is|are)\s+eligible\s+to\s+start\b)"  # after "determine the following"
     r"|\bthe\s+Stewards\s+grant\s+permission\b"  # inside a sentence (Australia 2026 doc 43)
     r"|\bthe\s+Stewards,?\s+determine\s+that\b"
+    r"|^[ \t]*This request is approved\b"  # after "have received a request ... to withdraw"
     r"|\bIn accordance with Article [^,]*,\s+(?:he|she)\s+will\s+be\s+replaced\s+by\b",
     re.M,
 )
@@ -59,7 +60,7 @@ _CAR_IN_TEXT = [  # first match wins
     re.compile(r"\bdriver,\s+(?P<driver>[^,.]+),\s+with\s+the\s+car\s+number\s+(?P<car>\d{1,2})\b"),
     re.compile(r"\bcar\s+(?P<car>\d{1,2}),\s+(?P<driver>[^,.]+?),?\s+to\s", re.I),
     re.compile(r"\bcar\s+(?P<car>\d{1,2})[ \t]+[–-][ \t]+(?P<driver>[^\n]+?)[ \t]*$", re.I | re.M),
-    re.compile(r"\bconcerning\s+car\s+(?P<car>\d{1,2})\b(?P<driver>)", re.I),
+    re.compile(r"\b(?:concerning|withdraw)\s+car\s+(?P<car>\d{1,2})\b(?P<driver>)", re.I),
 ]
 # "1. 87 - Ada Example – Example F1 Team" or ".  6 - Ada Example – Example F1 Team"
 _ELIGIBLE_CAR = re.compile(
@@ -101,6 +102,8 @@ _CAR_ROW = re.compile(
     r".*(?:\d{1,2}:\d{2}:\d{2}|\d:\d{2}\.\d{3}|second time penalty)"
 )
 _TABLE_HEADER = re.compile(r"\bDriver\b.*\bCompetitor\b")
+# a row without a time, right under the header: "1 47 Ada Example Example F1 Team" (Austria 2022)
+_PLAIN_ROW = re.compile(r"^\s*(?:\d{1,3}\s+)?(\d{1,2})\s+[A-Z][a-z]+\s+[A-Z]")
 _CELL = re.compile(r"^\s*(?:next(?: lap)?|pit|out lap|\d+:\d{2}\.\d{3}|\d{1,3})?\s*$", re.I)
 _DRIVER = re.compile(r"^(\d{1,2})\s*[–-]\s*(.+)$")
 
@@ -146,15 +149,27 @@ def _split_table(lines: list[str]) -> tuple[list[str], list[Car]]:
     """Take the table of cars out of the body: the remaining lines, and one car per row."""
     rows = [i for i, line in enumerate(lines) if _CAR_ROW.match(line)]
     headers = [i for i, line in enumerate(lines) if _TABLE_HEADER.search(line)]
+    plain = not rows and bool(headers)
+    if plain:  # the header is whole: nothing above it belongs to the table
+        i = headers[0] + 1
+        while i < len(lines) and _PLAIN_ROW.match(lines[i]):
+            rows.append(i)
+            i += 1
     if not rows:
         return lines, []
     start = min([*headers, rows[0]]) if headers else rows[0]
-    while start > 0 and len(lines[start - 1].strip()) < 10 and not _LABEL.match(lines[start - 1]):
+    while (
+        not plain
+        and start > 0
+        and len(lines[start - 1].strip()) < 10
+        and not _LABEL.match(lines[start - 1])
+    ):
         start -= 1  # a header broken over short lines ("No. Tur" / "n")
     end = rows[-1]
     while end + 1 < len(lines) and _CELL.match(lines[end + 1]):
         end += 1  # cells of the last row broken over lines ("Next Lap" / "1:31.018")
-    cars = [Car(int(_CAR_ROW.match(lines[i]).group(1))) for i in rows]
+    row = _PLAIN_ROW if plain else _CAR_ROW
+    cars = [Car(int(row.match(lines[i]).group(1))) for i in rows]
     kept = [line for i, line in enumerate(lines) if not start <= i <= end]
     return kept, list(dict.fromkeys(cars))  # one car per car number, in order
 

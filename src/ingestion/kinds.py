@@ -52,6 +52,10 @@ DECISION, SUMMONS, REVIEW = "decision", "summons", "right_of_review"
 PROTEST, OTHER, UNKNOWN = "protest", "other", "unknown"
 
 _TITLE_RULES = [  # first match wins
+    # a title that opens with its kind keeps it: "Decision - Car 47 - Withdrawal" (Saudi Arabia
+    # 2022 doc 42), "Summons - Car 11 - Team Radio Communication" (Abu Dhabi 2023 doc 58)
+    (SUMMONS, r"^summons\b"),
+    (DECISION, r"^(decisions?|infring\w*)\b(?!.*\b(protests?|right of review|petition)\b)"),
     # a Competition Visa lists the "Right of Review Fee": never a review (2026)
     (OTHER, r"\b(information|communication|withdrawal|deposit|visa)\b"),
     (SUMMONS, r"\bsummons\b"),

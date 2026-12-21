@@ -10,6 +10,7 @@ from src.ingestion.kinds import (
     classify,
     has_decision_template,
     kind_from_text,
+    kind_from_title,
     strip_prefix,
     title_bucket,
 )
@@ -127,6 +128,23 @@ def test_a_permission_that_mentions_a_review_hearing_is_a_decision():
         "Example F1 Team right of review hearing."
     )
     assert classify("Decision - Curfew Exemption", text) == "decision"
+
+
+@pytest.mark.parametrize(
+    ("title", "kind"),
+    [
+        ("Decision - Car 47 - Withdrawal", "decision"),
+        ("Doc 28 - Decision - Car 18 - Withdrawal from the Competition", "decision"),
+        ("Infringement - Car 11 - Team Radio Communication", "decision"),
+        ("Summons - Car 11 - Team Radio Communication", "summons"),
+        ("Decision - Haas Protest", "protest"),
+        ("Decision - Scuderia Ferrari - Right of Review", "right_of_review"),
+        ("Stewards Communication - Haas Right of Review", "other"),
+        ("DOC 104 - Mercedes - Withdrawal Right of Review", "other"),
+    ],
+)
+def test_a_title_that_opens_with_its_kind_keeps_it(title, kind):
+    assert kind_from_title(title) == kind
 
 
 def test_a_competition_visa_is_never_a_review():

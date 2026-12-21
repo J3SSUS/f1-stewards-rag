@@ -63,6 +63,8 @@ def test_a_licence_suspension_is_not_a_suspended_penalty_and_removes_no_points()
 
 def test_wording_that_matches_nothing_is_other():
     assert parse_penalty("The result of the session stands.").type == "other"
+    withdrawal = "This request is approved. The grid positions will be determined in accordance"
+    assert parse_penalty(withdrawal).type == "other"  # not a grid drop
 
 
 DECISIONS = [f for f in FIXTURES if f["status"] == "published" and f["expected"]["decision"]]

@@ -28,7 +28,9 @@ _RULES = {
     "disqualification": r"\bdisqualif\w*",
     "pit_lane_start": r"\bstart\w*\s+(?:the\s+\w+\s+)?from\s+(?:the\s+)?pit\s*lane|"
     r"\bpit\s*lane\s+start",
-    "grid_drop": r"\bgrid\s+(?:place|position)|\b(?:place|position)s?\s+grid\b|"
+    # not "The grid positions will be determined in accordance with Article 42.4" (a withdrawal)
+    "grid_drop": r"\bgrid\s+(?:place|position)(?!s\s+will\s+be\s+determined)|"
+    r"\b(?:place|position)s?\s+grid\b|"
     r"\bdrop\s+of\s+\d+\s+grid|\bback\s+of\s+the\s+(?:starting\s+)?grid",
     "stop_and_go": r"\bstop[\s-]+and[\s-]+go\b|\bstop[\s-]*go\b",
     "drive_through": r"\bdrive[\s-]*through\b",
