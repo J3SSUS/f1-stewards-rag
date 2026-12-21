@@ -1,0 +1,6 @@
+{
+  "delay_seconds": 10,
+  "user_agent": "f1-stewards-rag/0.1 (non-commercial portfolio project; one request every 10 s)",
+  "seasons": [2022, 2023, 2024, 2025, 2026],
+  "cache_dir": "data/raw/stewards"
+}

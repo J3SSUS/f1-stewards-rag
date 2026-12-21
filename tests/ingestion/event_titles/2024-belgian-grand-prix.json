@@ -1,0 +1,195 @@
+{
+  "season": 2024,
+  "event": "Belgian Grand Prix",
+  "source": "FIA event page: listed titles only, no links and no PDF text",
+  "titles": [
+    {
+      "title": "Doc 47 - Championship Points",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 46 - Final Race Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 45 - Race Scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 44 - Infringement - Car 63 - Technical non-compliance (Weight)",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 43 - Summons - Car 63 - Technical Regulations",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 42 - Weight of Car Number 63",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 41 - Provisional Race Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 40 - Infringement - Race Deleted Lap Times",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 39 - Post-Race Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 38 - Pre-Race Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 37 - Final Starting Grid",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 36 - Parts and Parameters been replaced and or changed during Parc Fermé",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 35 - Provisional Starting Grid",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 34 - Final Qualifying Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 33 - P3 and Qualifying Scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 32 - Infringement - Car 24 - Impeding of Car 1",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 31 - Provisional Qualifying Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 30 - Infringement - Qualifying Deleted Lap Times",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 29 - Summons - Car 1 - Alleged impeding by Car 24",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 28 - Summons - Car 24 - Alleged impeding of Car 1",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 27 - Post-Qualifying Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 26 - P3 Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 25 - New RNCs for this Competition",
+      "bucket": "neither"
+    },
+    {
+      "title": "Doc 24 - New PU elements for this Competition",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 23 - Curfew",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 22 - P1 and P2 Scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 21 - Race Director's Note - SC2-SC1 Time",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 20 - P2 Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 19 - P1 Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 18 - Infringement - Car 22 - PU elements",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Recalled - Doc 17 - Infringement - Car 1 - Pit Lane Speeding",
+      "bucket": "recalled"
+    },
+    {
+      "title": "Recalled - Doc 16 - Infringement - Car 3 - Pit Lane Speeding (2nd Infringement)",
+      "bucket": "recalled"
+    },
+    {
+      "title": "Recalled - Doc 15 - Infringement - Car 11 - Pit Lane Speeding",
+      "bucket": "recalled"
+    },
+    {
+      "title": "Recalled - Doc 14 - Infringement - Car 3 - Pit Lane Speeding",
+      "bucket": "recalled"
+    },
+    {
+      "title": "Doc 13 - Infringement - Car 1 - PU elements",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 12 - New PU elements for this Competition",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 11 - New RNCs for this Competition",
+      "bucket": "neither"
+    },
+    {
+      "title": "Doc 10 - Entry List",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 9 - Car Presentation Submissions",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 8 - Event Notes - Circuit Map, Pit Lane Drawing and Red Zones V2",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 7 - Self Scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 6 - RNCs used per driver up to now",
+      "bucket": "neither"
+    },
+    {
+      "title": "Doc 5 - PU elements used per driver up to now",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 4 - Car Display Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 3 - Event Notes - Circuit Map, Pit Lane Drawing and Red Zones",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 2 - Race Director's Event Notes",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 1 - Event Notes - Pirelli Preview",
+      "bucket": "not_stewards"
+    }
+  ]
+}

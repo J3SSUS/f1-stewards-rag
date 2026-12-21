@@ -1,0 +1,19 @@
+{
+  "overrides": [
+    {
+      "season": 2023,
+      "event": "Saudi Arabian Grand Prix",
+      "doc_number": 53,
+      "outcome": "rescinded",
+      "reviews": [51],
+      "reason": "Cites the reviewed decision by its content (the 10-second penalty on Car 14), not by number, and reverses it."
+    },
+    {
+      "season": 2026,
+      "event": "Monaco Grand Prix",
+      "doc_number": 99,
+      "outcome": "rescinded",
+      "reason": "Both penalties 'be rescinded'; 'amended' only appears in a quoted regulation and in the classification."
+    }
+  ]
+}

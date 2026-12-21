@@ -1,0 +1,15 @@
+{
+  "aliases": {
+    "Brazilian Grand Prix": "São Paulo Grand Prix",
+    "Mexican Grand Prix": "Mexico City Grand Prix",
+    "Barcelona-Catalunya Grand Prix": "Barcelona Grand Prix",
+    "United States Grand Prix - Right of Review": "United States Grand Prix",
+    "Bahrain Tests Season": "Pre-Season Testing",
+    "Bahrain Tests Season 2025": "Pre-Season Testing"
+  },
+  "sponsor_words": [
+    "aramco", "aws", "crypto.com", "etihad airways", "gulf air", "heineken silver", "heineken",
+    "lenovo", "louis vuitton", "msc cruises", "pirelli", "qatar airways", "rolex",
+    "singapore airlines", "stc"
+  ]
+}

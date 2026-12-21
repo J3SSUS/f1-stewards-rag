@@ -1,0 +1,163 @@
+{
+  "season": 2022,
+  "event": "Abu Dhabi Grand Prix",
+  "source": "FIA event page: listed titles only, no links and no PDF text",
+  "titles": [
+    {
+      "title": "Post-Race Technical Checks",
+      "bucket": "neither"
+    },
+    {
+      "title": "Championship Points",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Final Race Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Race scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Race Deleted Lap Times",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Provisional Race Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Offence - Car 63 - Unsafe release",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Offence - Car 47 - Causing a collision",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Offence - Car 44 - Pit lane speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Post-Race Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Pre-Race Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Final Starting Grid",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Parts and parameters been replaced or changed during the Parc Fermé",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Final Qualifying Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Provisional Starting Grid",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "P3 and Qualifying scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Qualifying Deleted Lap Times",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Provisional Qualifying Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Decision - Car 44 - Red Flag",
+      "bucket": "stewards"
+    },
+    {
+      "title": "P3 Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Summons - Car 44 - Alleged red flag infringement",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Curfew",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Post-Qualifying Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "P1 and P2 scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "RNC issues",
+      "bucket": "neither"
+    },
+    {
+      "title": "Race Director's Note - P3 Tyres",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Race Director's Note - SC2 - SC1 Time",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "P2 Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "P1 Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Entry List",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Race Director's Event Notes V2",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Initial Scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Curfew",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "RNCs used per driver up to now",
+      "bucket": "neither"
+    },
+    {
+      "title": "PU elements used per driver up to now",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Race Director's Event Notes",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Car Display Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Event Notes - Circuit Map, Pit Lane Drawing and Red Zone",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Event Notes - Pirelli Preview",
+      "bucket": "not_stewards"
+    }
+  ]
+}

@@ -53,6 +53,18 @@ uv run python -m scripts.db set-passwords   # enable login for rag_reader and ra
 
 An applied migration is never edited: every change is a new file.
 
+### Stewards' decisions
+
+The decisions of 2022 to 2026 are loaded from fia.com into Supabase with one command. It reads the FIA event pages, downloads the stewards' PDFs it has not stored yet into `data/raw/` (never committed), and parses them. fia.com asks for 10 s between requests, so a season takes about two hours.
+
+```bash
+uv sync --group ingest
+uv run python -m src.ingestion.run backfill --from 2025-01-01 --to 2025-12-31 [--event "Monaco Grand Prix"] [--dry-run]
+uv run python -m src.ingestion.run reparse [--season 2025] [--event "Monaco Grand Prix"] [--failed-only]
+```
+
+`reparse` rebuilds the parse of stored documents after a parser fix, without calling fia.com. Each run writes a report in `data/reports/`. Figures and checks are in [the ingestion report](docs/e3_ingestion.md).
+
 The database tests build the schema from scratch in a disposable Postgres, never in Supabase. Without it they are skipped.
 
 ```bash

@@ -1,0 +1,435 @@
+{
+  "season": 2026,
+  "event": "Monaco Grand Prix",
+  "source": "FIA event page: listed titles only, no links and no PDF text",
+  "titles": [
+    {
+      "title": "DOC 107 - 2026 Monaco Grand Prix - Revised following ICA Judgement - Championship Points",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "DOC 106 - 2026 Monaco Grand Prix - Revised following ICA Judgement - Final Race Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "DOC 105 - Mercedes - Right of Review Deposit Return",
+      "bucket": "stewards"
+    },
+    {
+      "title": "DOC 104 - Mercedes - Withdrawal Right of Review",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Recalled - DOC 103 - Mercedes - Withdrawal Right of Review",
+      "bucket": "recalled"
+    },
+    {
+      "title": "DOC 102 - Summons - Mercedes - Right of Review (Document 99)",
+      "bucket": "stewards"
+    },
+    {
+      "title": "DOC 101 - Revised Championship Points",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "DOC 100 - Revised Final Race Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "DOC 99 - Decision - Car 10",
+      "bucket": "stewards"
+    },
+    {
+      "title": "DOC 98 - Decision - Alpine Right of Review",
+      "bucket": "stewards"
+    },
+    {
+      "title": "DOC 97 - Summons - FIA - Alpine Right of Review",
+      "bucket": "stewards"
+    },
+    {
+      "title": "DOC 96 - Summons - Official Timekeeper - Alpine Right of Review",
+      "bucket": "stewards"
+    },
+    {
+      "title": "DOC 95 - Summons - Car 10 - Right of Review (Document 75)",
+      "bucket": "stewards"
+    },
+    {
+      "title": "DOC 94 - Summons - Car 10 - Right of Review (Document 73)",
+      "bucket": "stewards"
+    },
+    {
+      "title": "DOC 93 - Infringement - Car 63 - Failing to serve time penalty correctly",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 92 - Championship Points",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 91 - Final Race Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 90 - Decision - Car 43 - Allegedly causing a collision with Car 55",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 89 - Infringement - Car 27 - Causing a collision with Car 55",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 88 - Race scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 87 - Infringement - Race Deleted Lap Times",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 86 - Infringement - Car 11 - Failing to follow Race Directors Event Notes - Practice starts",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 85 - Decision - Car 44 - Alleged Safety Car infringement",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 84 - Decision - Car 6 - Alleged Safety Car infringement",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 83 - Decision - Alleged Red Flag Infringement",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 82 - Infringement - Car 11 - False start - Out of position at restart",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 81 - Car 6 - Alleged Race suspension infringement",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 80 - Provisional Race Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 79 - Summons - Car 11 - Alleged starting procedure",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 78 - Summons - Car 6 - Alleged red flag infringement",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 77 - Infringement - Car 18 - Exceeded track limits",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 76 - Summons - Car 11 - Practice start infringement",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 75 - Infringement - Car 10 - Pit lane speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 74 - Infringement - Car 81 - Pit lane speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 73 - Infringement - Car 10 - Pit lane speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 72 - Infringement - Car 43 - Pit lane speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 71 - Infringement - Car 63 - Pit lane speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 70 - Infringement - Car 44 - Pit lane speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 69 - Infringement - Car 11 - False start - Out of position",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 68 - Final Starting Grid",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 67 - Parts and parameters replaced and or changed during Parc Fermé",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 66 - Post-Race Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 65 - Pre-Race Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 64 - Provisional Starting Grid",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 63 - Final Qualifying Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 62 - P3 and Q scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 61 - Infringement - Car 27 - Failure to follow Race Director's Instructions - Tunnel",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 60 - Infringement - Car 23 - Pit Lane incident with Car 41",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 59 - Covers-on time",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 58 - Infringement - Qualifying Deleted Lap Times",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 57 - Summons - Car 41 - Alleged pit lane incident with Car 23",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 56 - Summons - Car 23 - Alleged pit lane incident with Car 41",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 55 - Provisional Qualifying Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 54 - Summons - Car 16 - Alleged incident with Car 27 at turn 9",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 53 - Summons - Car 27 - Alleged incident with Car 16 at turn 9",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 52 - Infringement - Free Practice 3 Deleted Lap Times - Yellow Flags",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 51 - Infringement - Free Practice 3 Deleted Lap Times",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 50 - Infringement - Car 23 - Pit Lane Speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 49 - Infringement - Car 43 - Pit Lane Speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 48 - Race Director's Competition Notes V3",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 47 - Free Practice 3 Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 46 - New PU elements for this Competition",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 45 - Post-Qualifying Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 44 - Curfew",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 43 - P1 and P2 scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 42 - Infringement - Car 1 - Technical non-conformity (CDS)",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 41 - Car 01; CDS not functioning when car stopped on the track",
+      "bucket": "neither"
+    },
+    {
+      "title": "Doc 40 - Summons - Car 4 - Alleged Technical infringement",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 39 - Race Director Notes - SC2 - SC1 Times",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 38 - Infringement - Free Practice 2 Deleted Lap Times - Double Yellow Flags",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 37 - Infringement - Free Practice 2 Deleted Lap Times",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 36 - Infringement - Car 12 - Pit Lane Speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 35 - Free Practice 2 Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 34 - Infringement - Car 14 - Pit Lane Speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 33 - New PU elements for this Competition",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 32 - Decision - Car 30 - Alleged leaving the pitlane after the end of the session",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 31 - Infringement - Free Practice 1 Deleted Lap Times - Double Yellows",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 30 - Infringement - Car 41 - Impeding of Car 81",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 29 - Infringement - Car 16 - Impeding of Car 30",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 28 - Infringement - Free Practice 1 Deleted Lap Times",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 27 - Infringement - Car 63 - Pit Lane Speeding",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 26 - Summons - Car 16 - Alleged incident with car 30",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 25 - Summons - Car 30 - Alleged incident with car 16",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 24 - Free Practice 1 Classification",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 23 - Summons - Car 81 - Alleged incident with car 41",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 22 - Summons - Car 41 - Alleged incident with car 81",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Recalled DOC 21 - 2026 Monaco Grand Prix - Summons - Car 16 - Alleged incident with car 30",
+      "bucket": "recalled"
+    },
+    {
+      "title": "Recalled DOC 20 - 2026 Monaco Grand Prix - Summons - Car 30 - Alleged incident with car 16",
+      "bucket": "recalled"
+    },
+    {
+      "title": "Doc 19 - New PU elements for this Competition",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 18 - Infringement - Car 16 - Media Commitment",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 17 - Infringement - Car 1 - Media Commitment",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 16 - Entry List",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 15 - Car Presentation Submissions",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 14 - PU elements used per driver up to now",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 13 - Self Scrutineering",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Recalled - Doc 12 - PU elements used per driver up to now",
+      "bucket": "recalled"
+    },
+    {
+      "title": "Doc 11 - Summons - Car 1 - Late attendance of the Thursday Press Conference",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 10 - Summons - Car 16 - Late attendance of the Thursday Press Conference",
+      "bucket": "stewards"
+    },
+    {
+      "title": "Doc 9 - Timetable V3",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 8 - Car Display Procedure",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 7 - Competition Notes - Circuit Map, Pit Lane Drawing, Emergency Exits Map and Red Zone",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 6 - Race Director's Competition Notes V2",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 5 - Race Director's Competition Notes",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 4 - Power Unit Information",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 3 - Competition Notes - Pirelli Preview",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 2 - Curfew Period (Tyre Preparation)",
+      "bucket": "not_stewards"
+    },
+    {
+      "title": "Doc 1 - Competition Visa",
+      "bucket": "neither"
+    }
+  ]
+}
