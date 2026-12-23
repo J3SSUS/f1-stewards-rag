@@ -211,3 +211,10 @@ def test_an_article_next_to_the_event_notes_keeps_its_code():  # Azerbaijan 2026
 def test_section_a_is_a_citation(field):
     result = parse_citations(field)
     assert result.citations == [("F1_REGULATIONS", "A2.1.3")] and not result.unsupported
+
+
+def test_a_section_letter_is_of_the_f1_regulations():  # Great Britain and Mexico 2026
+    cited = parse_citations("Breach of Article B3.3.1 of the FIA Formula One Sporting Regulations.")
+    assert cited.citations == [("F1_REGULATIONS", "B3.3.1")] and not cited.unsupported
+    cited = parse_citations("Breach of Article C9.3 of the FIA Formula One Sporting Regulations.")
+    assert cited.citations == [] and len(cited.unsupported) == 1

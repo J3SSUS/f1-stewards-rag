@@ -45,8 +45,9 @@ class Changes:
 
 
 def text_sha256(text: str) -> str:
-    """Runs of whitespace count as one space: a new line break is not a new version."""
-    return hashlib.sha256(" ".join(text.split()).encode()).hexdigest()
+    """Whitespace does not count: a new line break, or the space that a struck-out word leaves, is
+    not a new version."""
+    return hashlib.sha256("".join(text.split()).encode()).hexdigest()
 
 
 def compare(stored: list[Version], position: int, articles: list[Article]) -> Changes:

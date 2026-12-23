@@ -1,6 +1,6 @@
 # SPEC 03 — Ingestion of regulations and citation resolution
 
-> **Status:** Approved
+> **Status:** Implemented
 > **Depends on:** SPEC 01 (schema and roles), SPEC 02 (decision ingestion), E1 findings and E4 spike (`docs/e1_findings.md`)
 > **Backlog:** E4, tasks E4.1 to E4.6
 > **Date:** 2026-12-22
@@ -85,7 +85,7 @@ When the same issue is listed twice, one is loaded: v2 over v1 (issue 6 of 2024)
 | `GUIDELINES` | `Penalties, Causing a collision` | empty |
 
 - Each row holds only its own text, never the text of its children. An article with only a heading stores the heading as its text.
-- `text_sha256` is computed on the clean text with runs of whitespace reduced to one space, so a new line break is not a new version.
+- `text_sha256` is computed on the clean text without whitespace, so a new line break, or a space left by struck-out text, is not a new version.
 - Versions are compared inside one code and section, in order of `effective_from`. An article that disappears and comes back gets a new row.
 
 **`resolution`**, first rule that applies:
@@ -123,38 +123,38 @@ Each step ends with the tests passing and can be committed on its own.
 
 **Issues**
 
-- [ ] `regulation_issues` has every issue that `--dry-run` selects, and the report lists every issue left out with its reason.
-- [ ] Two issues of the same code and section never overlap in dates, and the F1 regulations leave no day of 2022 to 2026 uncovered.
-- [ ] Issues whose own date differs from the listed publication date by more than 7 days are in the report.
-- [ ] A second `regulations` run downloads no PDF and changes no row of `source_documents`, `regulation_issues`, `articles` or `decision_citations`.
+- [x] `regulation_issues` has every issue that `--dry-run` selects, and the report lists every issue left out with its reason.
+- [x] Two issues of the same code and section never overlap in dates, and the F1 regulations leave no day of 2022 to 2026 uncovered.
+- [x] Issues whose own date differs from the listed publication date by more than 7 days are in the report.
+- [x] A second `regulations` run downloads no PDF and changes no row of `source_documents`, `regulation_issues`, `articles` or `decision_citations`.
 
 **Articles**
 
-- [ ] An article with the same text in two consecutive issues has one row, not two.
-- [ ] Every article of the fixture set has its expected reference, title, parent and hash.
-- [ ] No article contains struck-out text: the repealed wording of `B1.6.2a` is absent from issue 09.
-- [ ] No article of the `ISC` code contains a page header (`ANNEXE L`, `APPENDIX L`, `Publié le`) or text of the French column.
-- [ ] Appendix L 2023 to 2026 gives one version of `Chapter IV, Article 2 d)` and two of `Chapter IV, Article 2 c)`.
-- [ ] Every stored `ref` comes back unchanged from `src/common/refs.py`, and every `parent_ref` exists in the same issue.
-- [ ] The automatic checks (order, gaps, leftover headers) run on every issue, and each warning is fixed or explained in `docs/e4_regulations.md`.
-- [ ] The manual check covers 10 articles per season of the F1 regulations and 10 for each of the Code, Appendix L, Appendix H and the two guidelines, with every problem found fixed or recorded.
+- [x] An article with the same text in two consecutive issues has one row, not two.
+- [x] Every article of the fixture set has its expected reference, title, parent and hash.
+- [x] No article contains struck-out text: the repealed wording of `B1.6.2a` is absent from issue 09.
+- [x] No article of the `ISC` code contains a page header (`ANNEXE L`, `APPENDIX L`, `Publié le`) or text of the French column.
+- [x] Appendix L 2023 to 2026 gives one version of `Chapter IV, Article 2 d)` and two of `Chapter IV, Article 2 c)`.
+- [x] Every stored `ref` comes back unchanged from `src/common/refs.py`, and every `parent_ref` exists in the same issue.
+- [x] The automatic checks (order, gaps, leftover headers) run on every issue, and each warning is fixed or explained in `docs/e4_regulations.md`.
+- [x] The manual check covers 10 articles per season of the F1 regulations and 10 for each of the Code, Appendix L, Appendix H and the two guidelines, with every problem found fixed or recorded.
 
 **Citations**
 
-- [ ] No `ISC` citation points to an article of the Code above 20, and the 23 wrong citations have the code `F1_SPORTING_REGULATIONS`.
-- [ ] After the `reparse`, every `decision_id` is the same as before.
-- [ ] Every citation has a `resolution`, and `article_id` is empty only when it is `unresolved`.
-- [ ] At least 97% of the citations have an `article_id`, or the gap is explained in `docs/e4_regulations.md`.
-- [ ] Every `unresolved` citation is in the report with its reason.
-- [ ] Every linked version was in force on the event date.
-- [ ] Every citation of `Appendix L, Chapter IV, Article 2 c)` from 2024 is `uncertain`, and those from 2025 are `exact`.
+- [x] No `ISC` citation points to an article of the Code above 20, and the 23 wrong citations have the code `F1_SPORTING_REGULATIONS`.
+- [x] After the `reparse`, every `decision_id` is the same as before.
+- [x] Every citation has a `resolution`, and `article_id` is empty only when it is `unresolved`.
+- [x] At least 97% of the citations have an `article_id`, or the gap is explained in `docs/e4_regulations.md`.
+- [x] Every `unresolved` citation is in the report with its reason.
+- [x] Every linked version was in force on the event date.
+- [x] Every citation of `Appendix L, Chapter IV, Article 2 c)` from 2024 is `uncertain`, and those from 2025 are `exact`.
 
 **Safety and manners**
 
-- [ ] No two requests to fia.com are less than 10 s apart.
-- [ ] No test touches the network, and without Docker or the cache `uv run pytest` passes with the database and corpus tests skipped.
-- [ ] No PDF or PDF text is committed.
-- [ ] `regulations` refuses the URLs of `rag_reader` and `rag_writer`.
+- [x] No two requests to fia.com are less than 10 s apart.
+- [x] No test touches the network, and without Docker or the cache `uv run pytest` passes with the database and corpus tests skipped.
+- [x] No PDF or PDF text is committed.
+- [x] `regulations` refuses the URLs of `rag_reader` and `rag_writer`.
 
 ## Decisions
 

@@ -50,8 +50,8 @@ def test_an_article_that_comes_back_has_two_versions():
     assert len(load({"A1": "x"}, {"A1": "y"}, {"A1": "x"})) == 3
 
 
-def test_a_line_break_is_not_a_version():
-    assert text_sha256("a  b\nc") == text_sha256("a b c")
+def test_a_space_or_a_line_break_is_not_a_version():
+    assert text_sha256("a  b\nc (1)") == text_sha256("a b c ( 1)") != text_sha256("a b d (1)")
     assert ranges(load({"A1": "a b"}, {"A1": "a\nb"})) == [("A1", "a b", 0, 1)]
 
 

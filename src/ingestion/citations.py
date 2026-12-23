@@ -5,10 +5,11 @@ of the ..."). Inside a clause, each article takes the code named next to it (spe
 that follows it ("Article 33.3 of the Sporting Regulations, Article 12.2.1 i) of the ISC"), or the
 one written right before it ("Event Notes Art 18.1", "Sporting Code Appendix L ..."). A clause that
 names no code takes the first one of the next clause that does ("Article 28.2 and 40.9" stays in
-one clause). Every reference is written by `src.common.refs.canonical`. An article of a code
-outside the list (technical or financial regulations, event notes, a section of the F1 Regulations
-other than A and B), or a clause whose reference cannot be read, is not a citation: it is returned
-as unsupported, for the report.
+one clause). An article with a section letter (`B1.8.4`) is one of the F1 Regulations even if the
+field calls them Sporting Regulations. Every reference is written by
+`src.common.refs.canonical`. An article of a code outside the list (technical or financial
+regulations, event notes, a section of the F1 Regulations other than A and B), or a clause whose
+reference cannot be read, is not a citation: it is returned as unsupported, for the report.
 """
 
 import re
@@ -108,6 +109,8 @@ def _parse_clause(clause: str, inherited: _Span | None, result: Citations) -> No
         mention = _mention_of(article, articles, mentions, clause) or inherited
         code = refs.ISC if article in appendices else mention and mention.value
         ref = refs.canonical(code, article.value) if code else ""
+        if code == refs.F1_SPORTING_REGULATIONS and ref[0].isalpha():
+            code = refs.F1_REGULATIONS  # `B1.8.4 a) of the ... Sporting Regulations`, in 2026
         if not code or (code == refs.F1_REGULATIONS and ref[0] not in "AB"):
             # only Sections A and B are the F1_REGULATIONS code: C9.3 is technical
             ends = [article, mention] if mention in mentions else [article]
