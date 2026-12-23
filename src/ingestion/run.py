@@ -1,23 +1,29 @@
-"""Ingestion commands (spec 02).
+"""Ingestion commands (specs 02 and 03).
 
     uv run python -m src.ingestion.run backfill --from 2022-01-01 --to 2026-12-31 \\
         [--event "Monaco Grand Prix"] [--dry-run]
     uv run python -m src.ingestion.run reparse [--failed-only] [--season 2023] \\
         [--event "Monaco Grand Prix"]
+    uv run python -m src.ingestion.run regulations --dry-run [--code ISC] [--season 2026]
 
 `backfill` loads the FastF1 calendar, reads the FIA season and event pages, downloads the
 stewards' documents that are not stored yet and parses them, one transaction per document.
 Running it again resumes it: stored URLs are not downloaded. `reparse` rebuilds every parse from
 `raw_text` in the database, never from fia.com, and keeps `decision_id`.
 
-Both write one `ingestion_runs` row and a report in `data/reports/run-<run_id>.json`. They connect
-with `DATABASE_URL` and refuse the URLs of `rag_reader` and `rag_writer`.
+`regulations --dry-run` reads the two regulation pages of fia.com and prints the issues to load with
+their dates in force. It downloads no PDF and needs no database.
+
+`backfill` and `reparse` write one `ingestion_runs` row and a report in
+`data/reports/run-<run_id>.json`. They connect with `DATABASE_URL` and refuse the URLs of
+`rag_reader` and `rag_writer`.
 """
 
 import argparse
 import hashlib
 import json
 import sys
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime
@@ -26,8 +32,9 @@ from pathlib import Path
 import psycopg
 from psycopg.conninfo import conninfo_to_dict
 
+from src.common import refs
 from src.common.config import ROOT, Settings
-from src.ingestion import fia_site, store
+from src.ingestion import fia_site, regulation_sources, store
 from src.ingestion.citations import parse_citations
 from src.ingestion.decision_overrides import correct_fields, load_decision_overrides
 from src.ingestion.events import (
@@ -44,7 +51,17 @@ from src.ingestion.kinds import NOT_STEWARDS, classify, title_bucket
 from src.ingestion.links import Review, links_of, load_overrides, outcomes, read_review, settle
 from src.ingestion.parsers.decision import ParseError, doc_number, parse_decision
 from src.ingestion.penalties import parse_penalty
-from src.ingestion.text import normalise, pdf_text
+from src.ingestion.regulation_sources import (
+    OUT_OF_SCOPE,
+    Issue,
+    RegulationSources,
+    Selection,
+    date_the_code,
+    issue_path,
+    load_sources,
+    select,
+)
+from src.ingestion.text import first_page_text, normalise, pdf_text
 
 REPORT_DIR = ROOT / "data" / "reports"
 API_ROLES = ("rag_reader", "rag_writer")
@@ -360,6 +377,58 @@ class Pipeline:
         return self._finish()
 
 
+# --- regulations --------------------------------------------------------------------------------
+
+
+def find_issues(
+    fetcher, sources: RegulationSources, seasons: list[int], root: Path = ROOT
+) -> tuple[Selection, bool]:
+    """The issues to load, from the regulation pages, and whether every edition of the Code has
+    its date: it is read from the cached PDF, and an edition not downloaded yet has none."""
+    pages = [fetcher.page(path) for path in sources.pages.values()]
+    items = [item for page in pages for item in regulation_sources.listed(page)]
+    selection = select(items, sources.guidelines, seasons)
+
+    def first_page(issue: Issue) -> str | None:
+        path = issue_path(root / sources.cache_dir, issue)
+        return first_page_text(path.read_bytes()) if path.is_file() else None
+
+    issues, complete = date_the_code(selection.issues, first_page)
+    return Selection(issues, selection.left_out), complete
+
+
+def print_issues(
+    selection: Selection, code_dated: bool, code: str | None = None, season: int | None = None
+) -> None:
+    """The issues with their dates in force, and what was left out. The filters only hide rows:
+    the dates always come from the whole list."""
+    shown = [i for i in selection.issues if code in (None, i.code) and season in (None, i.season)]
+    print(f"{'issue':<37} {'no.':<12} {'from':<11} {'to':<11} notes")
+    for i in shown:
+        notes = [f"listed {i.days_apart} days apart"] if i.days_apart > 7 else []
+        start, end = i.effective_from or "?", i.effective_to or "open"
+        if i.compare_only:
+            start = end = "-"
+            notes.append("only compared, not stored")
+        elif i.code == refs.ISC and i.section is None and not code_dated:
+            end = "?"
+            if i.effective_from is None:
+                notes.append(f"date pending: PDF not read yet (published {i.published_on})")
+        name = " ".join(filter(None, (i.code, i.section, str(i.season))))
+        row = f"{name:<37} {i.issue_no or '?':<12} {start!s:<11} {end!s:<11} {'; '.join(notes)}"
+        print(row.rstrip())
+    stored = sum(not i.compare_only for i in shown)
+    print(f"\n{stored} issues to load, {len(shown) - stored} only to compare")
+    if code or season:
+        return
+    print("\nLeft out:")
+    for reason, count in Counter(left.reason for left in selection.left_out).most_common():
+        print(f"  {count:>4}  {reason}")
+    for left in selection.left_out:
+        if left.reason not in (OUT_OF_SCOPE, "season out of scope"):
+            print(f"  - {left.title}: {left.reason}")
+
+
 def check_url(url: str, settings: Settings) -> None:
     """Refuse the connection strings of the API roles: ingestion writes with the admin role."""
     api_urls = {
@@ -394,7 +463,21 @@ def main(argv: list[str] | None = None) -> int:
     reparse.add_argument("--failed-only", action="store_true")
     reparse.add_argument("--season", type=int)
     reparse.add_argument("--event")
+    regulations = commands.add_parser("regulations")
+    regulations.add_argument("--code", choices=refs.CODES)
+    regulations.add_argument("--season", type=int)
+    regulations.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
+
+    if args.command == "regulations":
+        if not args.dry_run:
+            parser.error("regulations only works with --dry-run for now (spec 03, step 11)")
+        config = load_config()
+        if args.season and args.season not in config.seasons:
+            parser.error(f"--season must be one of {config.seasons}")
+        selection, code_dated = find_issues(Fetcher(config), load_sources(), config.seasons)
+        print_issues(selection, code_dated, args.code, args.season)
+        return 0
 
     settings = Settings()
     settings.require("database_url")

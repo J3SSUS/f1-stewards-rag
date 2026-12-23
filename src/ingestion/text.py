@@ -19,6 +19,10 @@ def normalise(raw: str) -> str:
     return unicodedata.normalize("NFKC", raw.replace("\xa0", " "))
 
 
+def first_page_text(content: bytes) -> str:
+    return normalise(PdfReader(BytesIO(content)).pages[0].extract_text() or "")
+
+
 def pdf_text(content: bytes) -> DocumentText:
     reader = PdfReader(BytesIO(content))
     raw = "\n".join(page.extract_text() or "" for page in reader.pages)
