@@ -231,3 +231,11 @@ def test_the_title_of_a_chapter_is_not_in_the_chapter_before():
     for fixture_id in ("appendix-l-2022", "appendix-l-2024"):
         article = fixture_articles(fixture_id)["Appendix L, Chapter III, Article 5"]
         assert "ON CIRCUITS" not in article.text
+
+
+def test_a_heading_with_a_space_inside_its_first_word():
+    articles, notes = tree(
+        CODE, lines((300, "**ARTICLE 1 APPEALS**"), (300, "**A RTICLE 1.1 JURISDICTION**"))
+    )
+    assert articles["Article 1.1"].title == "JURISDICTION" and not notes
+    assert articles["Article 1"].text == "APPEALS"

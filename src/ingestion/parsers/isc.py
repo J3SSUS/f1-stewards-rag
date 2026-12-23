@@ -108,7 +108,7 @@ class _Reader:
         return opened
 
     def heading(self, prefix: str, line: Line, following: Line | None) -> bool:
-        text = line.text
+        text = re.sub(r"^A RTICLE\b", "ARTICLE", line.text)  # 15.1 in the Code of 2024 and 2025
         if line.bold and (spaced := _SPACED.match(text)) and " " in spaced[0]:
             text = spaced[0].replace(" ", "") + text[spaced.end() :]
         m = _HEADING.match(text)

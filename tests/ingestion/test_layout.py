@@ -5,7 +5,7 @@ from functools import cache
 
 import pytest
 
-from src.ingestion.layout import Line, clean, join, read, read_boxes
+from src.ingestion.layout import Line, _is_bold_file, _repair_fonts, clean, join, read, read_boxes
 from tests.ingestion.regulations_corpus import FIXTURES, by_id, fixture_layout
 
 WIDTH, HEIGHT = 595, 842
@@ -200,6 +200,34 @@ def test_the_boxes_of_a_table_are_those_of_its_black_rules():
         [["Causing a", "collision"], ["10s Penalty"]],
         [["Pit Stops"]],
     ]
+
+
+def char(text, width, font="AAAAAE+Aptos"):
+    return {"text": text, "fontname": font, "x0": 0, "x1": width * 10, "size": 10}
+
+
+def repaired(*chars):
+    _repair_fonts(list(chars), b"")
+    return "".join(c["text"] for c in chars)
+
+
+def test_a_letter_with_the_width_of_ff_is_ff():
+    usual = [char("g", 0.484), char("g", 0.484), char("U", 0.68), char("U", 0.68)]
+    assert repaired(*usual, char("a", 0.5), char("g", 0.603), char("U", 0.6)) == "ggUUaffff"
+    bold = "AAAAAS+Aptos-Bold"
+    assert repaired(*[char("f", 0.33, bold)] * 2, char("f", 0.67, bold)) == "ffff"
+    calibri = "AAAABI+Calibri"
+    after = [char("a", 0.479, calibri), char("0", 0.616, calibri), char("-", 0.557, calibri)]
+    assert repaired(*after, char("0", 0.507, calibri), char("-", 0.306, calibri)) == "aftti0-"
+    other = "BCDEEE+ArialMT"  # squeezed text of other fonts is not a ligature
+    assert repaired(*[char("g", 0.48, other)] * 2, char("g", 0.603, other)) == "ggg"
+
+
+@pytest.mark.parametrize(("style", "bold"), [(0, False), (1, True), (2, False), (3, True)])
+def test_a_font_without_a_name_is_bold_if_its_file_says_so(style, bold):
+    head = bytes(44) + style.to_bytes(2) + bytes(8)
+    entry = b"head" + bytes(4) + (28).to_bytes(4) + len(head).to_bytes(4)
+    assert _is_bold_file(b"\0\1\0\0" + (1).to_bytes(2) + bytes(6) + entry + head) == bold
 
 
 # --- the fixture set ----------------------------------------------------------------------------

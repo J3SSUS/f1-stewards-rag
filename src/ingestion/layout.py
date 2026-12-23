@@ -19,22 +19,26 @@ them. `join` turns lines into the text of an article.
 
 import re
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from io import BytesIO
 
 import pdfplumber
+from pypdf import PdfReader
 
 BAR_HEIGHT = 2.5  # points; a thicker rectangle is a box or a highlight
 MIDDLE = (0.2, 0.72)  # where a strike crosses a character, from its top (0) to its bottom (1)
 EDGE = 0.1  # share of the page height, at the top and at the bottom, where headers live
 SAME_LINE = 3  # points between the baselines of two characters of one line
+ANONYMOUS = "CIDFont+"  # the name of a font that lost its own
+FF_WIDTH = (0.603, 0.67)  # of the `ff` of Aptos, regular and bold, in font sizes
+_CALIBRI = {"-": (0.557, "ti"), "0": (0.616, "ft")}  # a real `-` has 0.306, a real `0` 0.507
 SEGMENT_GAP = 12  # points; a wider gap separates two pieces of a header
 
 # Section B issue 08 writes `ff` as `o`icial`, `turned o``, `O=icial` and `OWicial`
 _LIGATURE = re.compile(r"(?<=[A-Za-z])`|(?<=[A-Za-z])=(?=[A-Za-z])|(?<=\bO)W(?=ici)")
 _HYPHENS = str.maketrans({"\u2010": "-", "\u2011": "-", "\u00ad": None})
-_BULLETS = str.maketrans({"\uf0a7": "•", "\uf0b7": "•", "▪": "•"})
+_BULLETS = str.maketrans({"\uf0a7": "•", "\uf0b7": "•", "▪": "•", "\uf02d": "−"})
 # a page can start with an article: `B#.#.#`, `#.#`, `#)`, `a)`, `ii.` are never headers
 _MARKER = re.compile(r"[a-f]?#(?:\.#)+[a-z)]*|#[.)]|[a-z]{1,4}[.)]")
 _BROKEN_WORD = re.compile(r"(?<=\w)([-/])\n(?=\w)")
@@ -200,6 +204,64 @@ def _gutter(pages: list[list[dict]], width: float) -> float:
     return first + (best[0] + best[1]) / 2
 
 
+def _bold_files(content: bytes) -> set[str]:
+    """The fonts without a real name (`CIDFont+F5`) whose own file says that they are bold."""
+    bold, seen = set(), set()
+    for page in PdfReader(BytesIO(content)).pages:
+        for font in page.get("/Resources", {}).get("/Font", {}).values():
+            font = font.get_object()
+            name = str(font.get("/BaseFont", "")).lstrip("/")
+            if name in seen or not name.startswith(ANONYMOUS):
+                continue
+            seen.add(name)
+            font = font["/DescendantFonts"][0].get_object() if "/DescendantFonts" in font else font
+            file = font.get("/FontDescriptor", {}).get("/FontFile2")
+            if file is not None and _is_bold_file(file.get_object().get_data()):
+                bold.add(name)
+    return bold
+
+
+def _is_bold_file(font: bytes) -> bool:
+    """The first bit of `macStyle`, in the `head` table of a TrueType font."""
+    for i in range(int.from_bytes(font[4:6])):
+        entry = font[12 + 16 * i : 28 + 16 * i]
+        if entry[:4] == b"head":
+            start = int.from_bytes(entry[8:12])
+            return bool(int.from_bytes(font[start + 44 : start + 46]) & 1)
+    return False
+
+
+def _repair_fonts(chars: list[dict], content: bytes) -> None:
+    """Correct, in place, what some fonts say wrongly.
+
+    - Bold: a font without a real name takes it from its file (the Code of 2025).
+    - `ff`: the Aptos of some 2026 issues writes it as another letter (`agect`, `OUicials`), which
+      keeps the width of the `ff` and not its own. `ti` and `ft` of Calibri are the same case
+      (`a0er`, `Ar-cle`).
+    """
+    if any(char["fontname"].startswith(ANONYMOUS) for char in chars):
+        bold = _bold_files(content)
+        for char in chars:
+            if char["fontname"] in bold:
+                char["fontname"] += "-Bold"
+    widths: dict[tuple[str, str], Counter] = defaultdict(Counter)
+    letters = []
+    for char in chars:
+        family = char["fontname"].rpartition("+")[2]
+        if family.startswith("Calibri") and char["text"] in _CALIBRI:
+            width, ligature = _CALIBRI[char["text"]]
+            if abs((char["x1"] - char["x0"]) / char["size"] - width) < 0.01:
+                char["text"] = ligature
+        if family.startswith("Aptos") and len(char["text"]) == 1 and char["text"].isalpha():
+            width = (char["x1"] - char["x0"]) / char["size"]
+            widths[family, char["text"]][round(width, 2)] += 1
+            letters.append((char, family, width))
+    for char, family, width in letters:
+        usual = widths[family, char["text"]].most_common(1)[0][0]
+        if abs(width - usual) > 0.03 and abs(width - FF_WIDTH["Bold" in family]) < 0.01:
+            char["text"] = "ff"
+
+
 def read(content: bytes, english_column: bool = False) -> Layout:
     """The clean lines of a PDF, in reading order."""
     pages: list[tuple[float, list[dict]]] = []
@@ -212,6 +274,7 @@ def read(content: bytes, english_column: bool = False) -> Layout:
             pages.append((page.height, [c for c in page.chars if id(c) not in ids]))
             width = page.width
             page.close()
+    _repair_fonts([char for _, chars in pages for char in chars], content)
     dropped, headers = _headers(pages)
     left = _gutter([chars for _, chars in pages], width) if english_column else 0
     lines = []
