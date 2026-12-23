@@ -87,8 +87,42 @@ All issues from 2022 are listed on `/regulation/category/110` in static HTML. Se
 - **Tables** lose their structure but keep the row order, readable as a text block.
 - Section B dated 2026-10-01 was published on 2026-10-19: the issue date and the publication date differ.
 
+## E4 spike — International Sporting Code and stewards' guidelines
+
+Checked on 2026-12-22, before writing the E4 spec, on 12 PDFs: Appendix L 2022 to 2026 (the last edition of each year), the Code of January 2022 and June 2026, Appendix H 2026, and the driving standards and penalty guidelines of 2025 and 2026. Only Chapter IV of Appendix L was parsed in full; the Code and Appendix H were checked on some of the cited articles. No system code was written.
+
+**What the decisions cite.** Of 949 ISC citations, 601 point to Appendix L, 289 to articles stored as the body of the Code (228 of them `12.2.1 i)`) and 59 to Appendix H. Appendix L alone, as E4.4 is written, leaves about a third unresolved. No citation has the code `GUIDELINES`; the word "guideline" appears in the `Reason` of 108 decisions.
+
+**Sources**
+
+- The Code and its appendices are listed on `/regulation/category/123` in static HTML.
+- **Only the last edition of Appendix L of each year is listed.** The 2026 one is dated 10 December 2026. The March and June 2026 editions exist, but their fia.com URLs answer 403. The date a change came into force within a year is therefore unknown.
+- Appendix H is listed for 2025 and 2026 only; 17 citations are from 2022 to 2024.
+- The Code states its date of application on the first page ("Application from 26th June 2026").
+- The guidelines are not on the F1 regulations page (category 110). They are linked from two FIA news pages (June 2025 and March 2026). No edition before 2025 was found. Appendix B of the Code, the penalty guidelines for misconduct, is listed on category 123 and was not downloaded.
+
+**Format**
+
+- **The Code and its appendices have two columns**, French on the left and English on the right. Cropping the right half with `pdfplumber` gives clean English: no word crosses the middle in Chapter IV, and at most one on the pages checked of the Code.
+- **Struck-out text appears here too**: 97 characters in Chapter IV of 2024, and several passages in Appendix H 2026. The line detection from E1.6 works.
+- **Page headers fall inside articles** (`ANNEXE L`) and move with the page breaks, so they change the hash. With them removed, only `2 c)` changed after 2023 (a sentence on kerbs, new in the 2024 edition).
+- **Chapter IV was renumbered between the 2022 and 2023 editions**: a new Article 5 (pit lane), and the pit exit moved from 5 to 6. `Article 5 b)` is a different rule before and after.
+- **Letters move in the Code as well**: `12.2.1.k` is misconduct in 2022 and environmental rules in 2026.
+- Appendix H 2026 repeats article 2.5.4.1 on page 176, among the future amendments at the end. These must not be read as text in force.
+- **Driving standards guidelines**: one column, with lettered sections (A to J in 2025, A to L in 2026). They fit the article model.
+- **Penalty guidelines**: a table of 8 columns (offence, article, and penalty and points for practice, qualifying and race). `pypdf` mixes the columns; `pdfplumber` keeps them, with one row per line of text that has to be joined per offence. Some 2025 tables have 3 or 6 columns.
+
+**Found in E3 data.** 23 citations are stored as `ISC` but belong to the F1 Sporting Regulations (`33.3`, `56.6`, `26.1 a)`…): the Code ends at Article 20. They come from fields that cite both codes. `Article 18.1` (one decision, 2025) is ambiguous.
+
+**Consequences for E4**
+
+- One spec can cover all of E4: the formats are regular.
+- Decide whether the Code (Article 12.2.1 at least) and Appendix H enter the scope.
+- Decide how to date Appendix L within a year, and what to do with citations that fall in a year when the article changed.
+- Fix the 23 citations before E4.5.
+
 ## Not checked
 
-- The stewards' guidelines and ISC Appendix L.
+- Appendix L outside Chapter IV, Appendix B, and the Code and Appendix H as a whole.
 - An offence document as a kind of its own: in 2022 and early 2023 `Offence` is only the older name of `Infringement`.
 - Appeals and decisions with other penalties (grid drop, reprimand, disqualification).

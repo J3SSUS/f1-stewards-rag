@@ -1,0 +1,41 @@
+{
+  "cache_dir": "data/raw/regulations",
+  "pages": {
+    "f1": "/regulation/category/110",
+    "isc": "/regulation/category/123"
+  },
+  "guidelines": [
+    {
+      "section": "Driving Standards",
+      "season": 2025,
+      "issue_no": "4.1",
+      "effective_from": "2025-02-20",
+      "url": "https://www.fia.com/sites/default/files/f1_driving_standards_guidelines_version_4.1_feb_20_2025.pdf",
+      "source": "Page 1 of the document: February 20, 2025 V4.1"
+    },
+    {
+      "section": "Penalties",
+      "season": 2025,
+      "issue_no": "14 May 2025",
+      "effective_from": "2025-05-14",
+      "url": "https://www.fia.com/sites/default/files/2025_f1_guidelines_penalty_points_overview_-_14_may_clean_0.pdf",
+      "source": "Page 1 of the document: VERSION - 14 MAY 2025"
+    },
+    {
+      "section": "Driving Standards",
+      "season": 2026,
+      "issue_no": "01",
+      "effective_from": "2026-02-26",
+      "url": "https://www.fia.com/sites/default/files/2026_f1_driving_standards_guidelines.pdf",
+      "source": "Page 1 of the document: 26 February 2026 v 01"
+    },
+    {
+      "section": "Penalties",
+      "season": 2026,
+      "issue_no": "01",
+      "effective_from": "2026-03-06",
+      "url": "https://www.fia.com/sites/default/files/2026_f1_penalty_guidelines.pdf",
+      "source": "The document has no date: date of the FIA news page that published it (06.03.26)"
+    }
+  ]
+}

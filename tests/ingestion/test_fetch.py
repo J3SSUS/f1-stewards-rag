@@ -138,3 +138,11 @@ def test_an_http_error_is_raised(tmp_path):
     f, _ = fetcher(tmp_path, lambda request: httpx.Response(403))
     with pytest.raises(httpx.HTTPStatusError):
         f.page("/documents")
+
+
+def test_a_pdf_can_be_kept_at_a_path_of_its_own(tmp_path):
+    seen = []
+    f, _ = fetcher(tmp_path, pdf_handler(seen))
+    path = tmp_path / "regulations/2026/f1-regulations-b/iss_09.pdf"
+    assert f.pdf_at(path, PDF_URL).downloaded and not f.pdf_at(path, PDF_URL).downloaded
+    assert path.is_file() and len(seen) == 1

@@ -10,6 +10,9 @@ Citations of decisions (E3) and article headings of the regulations (E4) both go
   source (`Appendix L Ch IV Art 2d`, `Article 2 d) Chapter IV Appendix L`, `Article 12.2.1.l`).
 - Guidelines are kept as written, with spaces trimmed.
 
+`f1_heading` reads the number at the start of a heading of the F1 regulations, and `parent` goes
+one level up.
+
 `canonical` is idempotent: a canonical reference comes back unchanged.
 """
 
@@ -43,6 +46,26 @@ ISC_ARTICLE_FIRST = re.compile(
 PLAIN = re.compile(rf"(?:{ART_WORD}\s*)?{ARTICLE}")
 
 
+# `ARTICLE B4: TITLE` and `B1.6.2 Title` in 2026; `34) TITLE` and `34.14 Text` until 2025, except
+# issue 3 of 2022, which is written like those of 2026 without the letter
+_HEADINGS = {
+    F1_REGULATIONS: re.compile(
+        r"(?:ARTICLE\s+([A-F]\d+)\s*:|([A-F]\d+(?:\.\d+){1,2})(?=\s|$))\s*(.*)"
+    ),
+    F1_SPORTING_REGULATIONS: re.compile(
+        r"(?:(?:ARTICLE\s+(?=\d+\s*:))?(\d+)\s*[):]|(\d+(?:\.\d+){1,2})(?=\s|$))\s*(.*)"
+    ),
+}
+
+
+def f1_heading(code: str, line: str) -> tuple[str, str] | None:
+    """The canonical reference and the rest of a line written like a heading, or None.
+
+    Only the wording is checked: whether the line is a heading also depends on its place."""
+    m = _HEADINGS[code].match(line)
+    return (canonical(code, m[1] or m[2]), m[3]) if m else None
+
+
 def _article(number: str, letter: str | None, roman: str | None, compact: bool) -> str:
     if compact:
         return number + (letter or "") + (f".{roman}" if letter and roman else "")
@@ -73,6 +96,22 @@ def _compact(ref: str) -> str:
         raise ValueError(f"Not an article reference: {ref!r}")
     number, l1, l2, r1, r2 = m.groups()
     return _article(number, l1 or l2, r1 or r2, compact=True)
+
+
+_LAST_LETTER = re.compile(r"(?<=\d)[a-z]$")
+
+
+def parent(code: str, ref: str) -> str | None:
+    """The canonical reference one level above, or None for a whole article: `B1.6.2a` ->
+    `B1.6.2`, `Article 12.2.1 c)` -> `Article 12.2.1`. It may not exist in the document."""
+    if code == GUIDELINES:
+        return None
+    if code == ISC and ref.endswith(")"):
+        return ref.rpartition(" ")[0]
+    if code != ISC and _LAST_LETTER.search(ref):
+        return ref[:-1]
+    start, space, number = ref.rpartition(" ")
+    return f"{start}{space}{number.rpartition('.')[0]}" if "." in number else None
 
 
 def canonical(code: str, ref: str) -> str:

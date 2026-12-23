@@ -90,6 +90,8 @@ def test_reader_sees_the_rows(reader, insert, decision, article):
     insert("showcase", question="Why?", answer="Because.")
     for name in READER_OBJECTS:
         assert len(run(reader, "select * from {name}", name=name).fetchall()) == 1, name
+    resolution = reader.execute("select resolution from v_decision_citations").fetchone()
+    assert resolution == ("unresolved",)
     nearest = reader.execute(
         "select chunk_id from chunk_embeddings order by embedding <=> %s::vector", (vector,)
     )

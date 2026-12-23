@@ -1,24 +1,35 @@
-"""Ingestion commands (spec 02).
+"""Ingestion commands (specs 02 and 03).
 
     uv run python -m src.ingestion.run backfill --from 2022-01-01 --to 2026-12-31 \\
         [--event "Monaco Grand Prix"] [--dry-run]
     uv run python -m src.ingestion.run reparse [--failed-only] [--season 2023] \\
         [--event "Monaco Grand Prix"]
+    uv run python -m src.ingestion.run regulations [--code ISC] [--season 2026] [--dry-run]
 
 `backfill` loads the FastF1 calendar, reads the FIA season and event pages, downloads the
 stewards' documents that are not stored yet and parses them, one transaction per document.
 Running it again resumes it: stored URLs are not downloaded. `reparse` rebuilds every parse from
 `raw_text` in the database, never from fia.com, and keeps `decision_id`.
 
-Both write one `ingestion_runs` row and a report in `data/reports/run-<run_id>.json`. They connect
-with `DATABASE_URL` and refuse the URLs of `rag_reader` and `rag_writer`.
+`regulations` reads the two regulation pages of fia.com, downloads the issues that are not in the
+cache and stores their article versions, one transaction per issue. Every issue is parsed on every
+run, from the cache, so a parser fix only needs the same command again. With `--dry-run` it prints
+the issues with their dates in force, downloads no PDF and needs no database.
+
+Every other run ends by linking each citation to the article version in force on its event date
+(`resolve.py`), and writes one `ingestion_runs` row and a report in
+`data/reports/run-<run_id>.json`. They connect with `DATABASE_URL` and refuse the URLs of
+`rag_reader` and `rag_writer`.
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import sys
+from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import Executor, Future, ProcessPoolExecutor
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -26,8 +37,9 @@ from pathlib import Path
 import psycopg
 from psycopg.conninfo import conninfo_to_dict
 
+from src.common import refs
 from src.common.config import ROOT, Settings
-from src.ingestion import fia_site, store
+from src.ingestion import fia_site, regulation_sources, store
 from src.ingestion.citations import parse_citations
 from src.ingestion.decision_overrides import correct_fields, load_decision_overrides
 from src.ingestion.events import (
@@ -43,8 +55,20 @@ from src.ingestion.fetch import Fetcher, load_config
 from src.ingestion.kinds import NOT_STEWARDS, classify, title_bucket
 from src.ingestion.links import Review, links_of, load_overrides, outcomes, read_review, settle
 from src.ingestion.parsers.decision import ParseError, doc_number, parse_decision
+from src.ingestion.parsers.issue import IssueText, read_issue
 from src.ingestion.penalties import parse_penalty
-from src.ingestion.text import normalise, pdf_text
+from src.ingestion.regulation_sources import (
+    OUT_OF_SCOPE,
+    Issue,
+    RegulationSources,
+    Selection,
+    date_the_code,
+    issue_path,
+    load_sources,
+    select,
+)
+from src.ingestion.resolve import resolve_citations
+from src.ingestion.text import first_page_text, normalise, pdf_text
 
 REPORT_DIR = ROOT / "data" / "reports"
 API_ROLES = ("rag_reader", "rag_writer")
@@ -65,6 +89,13 @@ class Report:
     unread_reviews: list[dict] = field(default_factory=list)
     unresolved_links: list[dict] = field(default_factory=list)
     to_download: list[dict] = field(default_factory=list)  # --dry-run only
+    citations: dict[str, int] = field(default_factory=dict)  # by resolution, the whole database
+    unresolved_citations: list[dict] = field(default_factory=list)
+    not_compared: list[str] = field(default_factory=list)  # appendices without a year before
+    # regulations only
+    issues: list[dict] = field(default_factory=list)
+    left_out: list[dict] = field(default_factory=list)
+    changed_back: list[dict] = field(default_factory=list)
 
     def write(self, directory: Path) -> Path:
         directory.mkdir(parents=True, exist_ok=True)
@@ -88,6 +119,10 @@ class Pipeline:
     report_dir: Path = REPORT_DIR
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
     reconnect: Callable[[], object] | None = None  # a new connection when the old one dropped
+    read_issue: Callable[[bytes, str, str | None], IssueText] = read_issue
+    regulations_dir: Path | None = None  # the cache of regulations; from the config if empty
+    # a PDF takes seconds to parse, and each one is independent
+    workers: Callable[[], Executor] = lambda: ProcessPoolExecutor(max_workers=4)
 
     def __post_init__(self):
         self.aliases = load_aliases()
@@ -173,10 +208,23 @@ class Pipeline:
         ).fetchone()
 
     def _finish(self, status: str = "succeeded") -> Report:
+        """End a run. Every step can be repeated, so a dropped connection is opened again once."""
+        try:
+            return self._end(status)
+        except psycopg.Error:
+            if not self.conn.closed or self.reconnect is None:
+                raise
+            return self._end(status)
+
+    def _end(self, status: str) -> Report:
         if self.conn.closed and self.reconnect is not None:
             self.conn = self.reconnect()
         store.fill_link_targets(self.conn)
         self._outcomes()
+        resolved = resolve_citations(self.conn, self._earlier_edition)
+        self.report.citations = resolved.counts
+        self.report.unresolved_citations = resolved.unresolved
+        self.report.not_compared = resolved.not_compared
         if self.matcher:
             self.report.unmatched_events = [
                 {"season": s, "event": n} for s, n in self.matcher.unmatched
@@ -188,6 +236,15 @@ class Pipeline:
         )
         self.report.write(self.report_dir)
         return self.report
+
+    def _earlier_edition(self, section: str, season: int) -> list | None:
+        """The articles of an edition that is only compared, from the cache: Appendix L 2021."""
+        directory = self.regulations_dir or ROOT / load_sources().cache_dir
+        issue = Issue(refs.ISC, section, season, "", "https://www.fia.com/any.pdf")
+        found = sorted(issue_path(directory, issue).parent.glob("*.pdf"))
+        if not found:
+            return None
+        return self.read_issue(found[-1].read_bytes(), refs.ISC, section).articles
 
     def _close_failed(self) -> None:
         """Close an interrupted run: a dropped connection is opened again to record it."""
@@ -359,6 +416,171 @@ class Pipeline:
                 self._fail(listed, season_, event, f"parse: {parsed.parse_error}")
         return self._finish()
 
+    def regulations(
+        self,
+        sources: RegulationSources,
+        seasons: list[int],
+        code: str | None = None,
+        season: int | None = None,
+        root: Path = ROOT,
+    ) -> Report:
+        self.regulations_dir = root / sources.cache_dir
+        self._start("backfill", date(min(seasons), 1, 1), date(max(seasons), 12, 31))
+        try:
+            download = code in (None, refs.ISC)  # the Code has its dates only inside its PDFs
+            selection, _ = find_issues(self.fetcher, sources, seasons, root, download)
+            self.report.left_out = [asdict(left) for left in selection.left_out]
+            chosen = [
+                issue
+                for issue in selection.issues
+                if not issue.compare_only
+                and code in (None, issue.code)
+                and season in (None, issue.season)
+            ]
+            for issue in selection.issues:  # Appendix L 2021, for the end of the run
+                if issue.compare_only and code in (None, issue.code):
+                    self._issue_pdf(issue, issue_path(root / sources.cache_dir, issue))
+            with self.workers() as workers:
+                parsing: list[tuple[Issue, bytes, Future]] = []
+                try:
+                    for issue in chosen:
+                        content = self._issue_pdf(
+                            issue, issue_path(root / sources.cache_dir, issue)
+                        )
+                        if content is not None:
+                            future = workers.submit(
+                                self.read_issue, content, issue.code, issue.section
+                            )
+                            parsing.append((issue, content, future))
+                    for issue, content, future in parsing:
+                        self._issue(issue, content, future)
+                except BaseException:
+                    workers.shutdown(cancel_futures=True)
+                    raise
+            self.report.changed_back = store.changed_back(self.conn)
+        except BaseException:
+            self._close_failed()
+            raise
+        return self._finish()
+
+    def _issue_pdf(self, issue: Issue, path: Path) -> bytes | None:
+        """The PDF of an issue. One that cannot be loaded is reported and does not stop the run."""
+        try:
+            content = self.fetcher.pdf_at(path, issue.url).content
+        except Exception as error:  # noqa: BLE001 - retried by the next run
+            self._fail(issue, issue.season, None, f"download: {error}")
+            return None
+        if issue.effective_from is None and not issue.compare_only:
+            self._fail(issue, issue.season, None, "date: no application date on the first page")
+            return None
+        return content
+
+    def _issue(self, issue: Issue, content: bytes, parsed: Future) -> None:
+        try:
+            text = parsed.result()
+        except Exception as error:  # noqa: BLE001
+            self._fail(issue, issue.season, None, f"parse: {error}")
+            return
+        stored: list[store.StoredIssue] = []
+        sha256 = hashlib.sha256(content).hexdigest()
+
+        def store_one(conn, *args) -> None:
+            stored.append(store.store_issue(conn, *args))
+
+        try:
+            self._write(store_one, issue, sha256, self.now(), text)
+        except psycopg.OperationalError:
+            raise
+        except Exception as error:  # noqa: BLE001 - the transaction left nothing behind
+            self._fail(issue, issue.season, None, f"store: {error}")
+            return
+        changes = stored[-1].changes
+        self.report.new_docs += stored[-1].new_document
+        total = len(text.articles)
+        self.report.issues.append(
+            {
+                "issue": " ".join(filter(None, (issue.code, issue.section, str(issue.season)))),
+                "issue_no": issue.issue_no,
+                "effective_from": issue.effective_from,
+                "effective_to": issue.effective_to,
+                "days_apart": issue.days_apart if issue.days_apart > 7 else 0,
+                "articles": total,
+                "changed_share": round(len(changes.changed) / total, 3),
+                "new": changes.new if len(changes.new) < total else "all",
+                "changed": changes.changed,
+                "removed": changes.removed,
+                "rows_written": sum(map(len, (changes.delete, changes.update, changes.insert))),
+                "struck_characters": text.struck,
+                "warnings": text.warnings,
+            }
+        )
+
+
+# --- regulations --------------------------------------------------------------------------------
+
+
+def find_issues(
+    fetcher,
+    sources: RegulationSources,
+    seasons: list[int],
+    root: Path = ROOT,
+    download: bool = False,
+) -> tuple[Selection, bool]:
+    """The issues to load, from the regulation pages, and whether every edition of the Code has
+    its date: it is read from the cached PDF, and an edition not downloaded yet has none.
+    `download` fetches those editions; one that fails stays without a date."""
+    pages = [fetcher.page(path) for path in sources.pages.values()]
+    items = [item for page in pages for item in regulation_sources.listed(page)]
+    selection = select(items, sources.guidelines, seasons)
+
+    def first_page(issue: Issue) -> str | None:
+        path = issue_path(root / sources.cache_dir, issue)
+        if download:
+            with contextlib.suppress(Exception):  # the load asks for it again and reports it
+                fetcher.pdf_at(path, issue.url)
+        return first_page_text(path.read_bytes()) if path.is_file() else None
+
+    issues, complete = date_the_code(selection.issues, first_page)
+    return Selection(issues, selection.left_out), complete
+
+
+def print_issues(
+    selection: Selection, code_dated: bool, code: str | None = None, season: int | None = None
+) -> None:
+    """The issues with their dates in force, and what was left out. The filters only hide rows:
+    the dates always come from the whole list."""
+    shown = [i for i in selection.issues if code in (None, i.code) and season in (None, i.season)]
+    print(f"{'issue':<37} {'no.':<12} {'from':<11} {'to':<11} notes")
+    for i in shown:
+        notes = [f"listed {i.days_apart} days apart"] if i.days_apart > 7 else []
+        start, end = i.effective_from or "?", i.effective_to or "open"
+        if i.compare_only:
+            start = end = "-"
+            notes.append("only compared, not stored")
+        elif i.code == refs.ISC and i.section is None and not code_dated:
+            end = "?"
+            if i.effective_from is None:
+                notes.append(f"date pending: PDF not read yet (published {i.published_on})")
+        name = " ".join(filter(None, (i.code, i.section, str(i.season))))
+        row = f"{name:<37} {i.issue_no or '?':<12} {start!s:<11} {end!s:<11} {'; '.join(notes)}"
+        print(row.rstrip())
+    stored = sum(not i.compare_only for i in shown)
+    print(f"\n{stored} issues to load, {len(shown) - stored} only to compare")
+    if code or season:
+        return
+    print("\nLeft out:")
+    for reason, count in Counter(left.reason for left in selection.left_out).most_common():
+        print(f"  {count:>4}  {reason}")
+    for left in selection.left_out:
+        if left.reason not in (OUT_OF_SCOPE, "season out of scope"):
+            print(f"  - {left.title}: {left.reason}")
+
+
+def print_citations(report: Report) -> None:
+    print("citations: " + ", ".join(f"{n} {name}" for name, n in report.citations.items()))
+    if report.not_compared:
+        print(f"  no earlier edition to compare: {', '.join(report.not_compared)}")
+
 
 def check_url(url: str, settings: Settings) -> None:
     """Refuse the connection strings of the API roles: ingestion writes with the admin role."""
@@ -394,7 +616,19 @@ def main(argv: list[str] | None = None) -> int:
     reparse.add_argument("--failed-only", action="store_true")
     reparse.add_argument("--season", type=int)
     reparse.add_argument("--event")
+    regulations = commands.add_parser("regulations")
+    regulations.add_argument("--code", choices=refs.CODES)
+    regulations.add_argument("--season", type=int)
+    regulations.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
+
+    config = load_config()
+    if args.command == "regulations" and args.season and args.season not in config.seasons:
+        parser.error(f"--season must be one of {config.seasons}")
+    if args.command == "regulations" and args.dry_run:
+        selection, code_dated = find_issues(Fetcher(config), load_sources(), config.seasons)
+        print_issues(selection, code_dated, args.code, args.season)
+        return 0
 
     settings = Settings()
     settings.require("database_url")
@@ -404,17 +638,30 @@ def main(argv: list[str] | None = None) -> int:
     pipeline = Pipeline(connect(url), reconnect=lambda: connect(url))
     try:
         if args.command == "backfill":
-            pipeline.fetcher = Fetcher(load_config())
+            pipeline.fetcher = Fetcher(config)
             report = pipeline.backfill(args.start, args.end, args.event, args.dry_run)
+        elif args.command == "regulations":
+            pipeline.fetcher = Fetcher(config)
+            report = pipeline.regulations(load_sources(), config.seasons, args.code, args.season)
         else:
             report = pipeline.reparse(args.failed_only, args.season, args.event)
     finally:
         pipeline.conn.close()
+    if args.command == "regulations":
+        print(
+            f"run {report.run_id}: {len(report.issues)} issues loaded, {report.new_docs} new, "
+            f"{report.failed_docs} failed, {sum(len(i['warnings']) for i in report.issues)} "
+            f"warnings, {len(report.changed_back)} articles changed and changed back"
+        )
+        print_citations(report)
+        return 0
     print(
         f"run {report.run_id}: {report.new_docs} new, {report.failed_docs} failed, "
         f"{len(report.skipped_titles)} skipped, {len(report.unmatched_events)} unmatched events, "
         f"{len(report.unread_reviews)} unread reviews, {len(report.to_download)} to download"
     )
+    if report.citations:  # --dry-run resolves nothing
+        print_citations(report)
     return 0
 
 

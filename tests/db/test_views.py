@@ -59,6 +59,7 @@ def test_superseded_and_recalled_documents_are_left_out(
             "code": "ISC",
             "ref": "Article 2 d)",
             "article_id": None,
+            "resolution": "unresolved",
         }
     ]
 

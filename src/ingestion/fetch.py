@@ -1,5 +1,6 @@
 """HTTP client for fia.com: one request every `delay_seconds`, `truststore`, a fixed user agent,
 and a local cache of PDFs under `data/raw/stewards/<season>/<event-slug>/<original file name>`.
+Regulations are kept under `data/raw/regulations/` (`regulation_sources.issue_path`).
 
 Event pages are read on every run and not cached: a rerun has to see new documents. A cached PDF
 is never downloaded again.
@@ -120,7 +121,10 @@ class Fetcher:
 
     def pdf(self, season: int, event: str, url: str) -> Pdf:
         """The PDF of `url`, from the cache when it is there."""
-        path = self.cached(season, event, url)
+        return self.pdf_at(self.cached(season, event, url), url)
+
+    def pdf_at(self, path: Path, url: str) -> Pdf:
+        """The PDF of `url`, kept at `path`: regulations have a cache of their own (spec 03)."""
         if path.is_file():
             return Pdf(path, path.read_bytes(), downloaded=False)
         response = self._get(url)

@@ -106,3 +106,115 @@ def test_a_misspelt_sporting_regulations():  # Great Britain 2025 doc 25
         "Breach of Article 37.6 (a) of the FIA Formula One Sporting Regualtions."
     )
     assert cited.citations == [("F1_SPORTING_REGULATIONS", "37.6a")] and not cited.unsupported
+
+
+SPORTING = "F1_SPORTING_REGULATIONS"
+MISCONDUCT = ("ISC", "Article 12.2.1 i)")
+YELLOW_FLAG = ("ISC", "Appendix H, Article 2.5.5 b)")
+
+
+@pytest.mark.parametrize(
+    ("field", "expected"),
+    [  # spec 03: every wording that gave an article of the Sporting Regulations the code ISC
+        (  # Austria 2022
+            "Breach of Article 33.3 of the FIA Formula One Sporting Regulations and the Race "
+            "Directors’ Event Notes - Article 12.2.1 i) of the International Sporting Code.",
+            [(SPORTING, "33.3"), MISCONDUCT],
+        ),
+        (  # Spain 2022
+            "Breach of Article 33.3 of the Formula One Sporting Regulations and the Race Directors "
+            "Event Notes (Article 12.2.1.i) of the International Sporting Code).",
+            [(SPORTING, "33.3"), MISCONDUCT],
+        ),
+        (  # United States 2022
+            "Breach of Article 33.3 of the FIA Formula One Sporting Regulations and the Race "
+            "Directors’ Instructions - Article 12.2.1 i) of the International Sporting Code.",
+            [(SPORTING, "33.3"), MISCONDUCT],
+        ),
+        (  # Austria 2022, car 63
+            "Breach of Article 12.2.1.h) of the FIA International Sporting Code and/or Article "
+            "26.7 b) of the FIA Formula One Sporting Regulations.",
+            [("ISC", "Article 12.2.1 h)"), (SPORTING, "26.7b")],
+        ),
+        (  # Azerbaijan 2024
+            "Breach of Article 12.2.1 h) of the International Sporting Code and/or Article 56.6 "
+            "of the FIA Formula One Sporting Regulations.",
+            [("ISC", "Article 12.2.1 h)"), (SPORTING, "56.6")],
+        ),
+        (  # Bahrain 2023
+            "Breach of Article 33.3 of the FIA Formula One Sporting Regulations, Article 12.2.1 i) "
+            "of the International Sporting Code and non-compliance with Race Director’s Event",
+            [(SPORTING, "33.3"), MISCONDUCT],
+        ),
+        (  # Qatar 2025
+            "Breach of Article 33.4 of the FIA Formula One Sporting Regulations, Breach of Article "
+            "12.2.1 i) of the International Sporting Code and non-compliance with Race Director’s "
+            "Event Notes (item 1, document 5).",
+            [(SPORTING, "33.4"), MISCONDUCT],
+        ),
+        (  # Belgium 2025: the second code comes before its article
+            "Breach of Article 34.8 of the FIA Formula One Sporting Regulations. Alleged breach of "
+            "the FIA International Sporting Code Appendix L Chapter IV Article 2d) – Causing a "
+            "Collision",
+            [(SPORTING, "34.8"), ("ISC", "Appendix L, Chapter IV, Article 2 d)")],
+        ),
+        (  # Las Vegas 2025
+            "Alleged breach of Appendix H, Article 2.5.5 b) of the International Sporting Code, "
+            "Article 26.1b of the FIA Formula One Sporting Regulations.",
+            [YELLOW_FLAG, (SPORTING, "26.1b")],
+        ),
+        (  # São Paulo 2025: no "of the" before the code
+            "Breach of Appendix H, Article 2.5.5 b) of the International Sporting Code, Article "
+            "26.1b 2025 FIA Formula One Sporting Regulations",
+            [YELLOW_FLAG, (SPORTING, "26.1b")],
+        ),
+        (  # Singapore 2025, car 63: a full stop between the two
+            "Alleged breach of Appendix H, Article 2.5.5 b) of the International Sporting Code. "
+            "Article 26.1a 2025 FIA Formula One Sporting Regulations.",
+            [YELLOW_FLAG, (SPORTING, "26.1a")],
+        ),
+    ],
+)
+def test_each_article_takes_the_code_named_next_to_it(field, expected):
+    assert parse_citations(field).citations == expected
+
+
+def test_an_article_of_the_event_notes_is_not_one_of_the_isc():  # Abu Dhabi 2025, car 10
+    result = parse_citations(
+        "Breach of Article 33.3 of the FIA Formula One Sporting Regulations, Breach of Appendix L, "
+        "Chapter IV, Article 2 c) of the International Sporting Code. and the Race Directors’ "
+        "Event Notes Art 18.1 - Article 12.2.1 i) of the International Sporting Code."
+    )
+    assert result.citations == [
+        (SPORTING, "33.3"),
+        ("ISC", "Appendix L, Chapter IV, Article 2 c)"),
+        MISCONDUCT,
+    ]
+    assert result.unsupported == ["Event Notes Art 18.1"]
+
+
+def test_an_article_next_to_the_event_notes_keeps_its_code():  # Azerbaijan 2026, car 11
+    result = parse_citations(
+        "Breach of Article B4.1.1 of the FIA F1 Regulations and of item 27 of the Race Director’s "
+        "Competition Notes (V2)."
+    )
+    assert result.citations == [("F1_REGULATIONS", "B4.1.1")]
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "Breach of Article A2.1.3 of the FIA F1 Regulations.",
+        "Breach of Article A2.1.3 of Section A of the Regulations.",
+    ],
+)
+def test_section_a_is_a_citation(field):
+    result = parse_citations(field)
+    assert result.citations == [("F1_REGULATIONS", "A2.1.3")] and not result.unsupported
+
+
+def test_a_section_letter_is_of_the_f1_regulations():  # Great Britain and Mexico 2026
+    cited = parse_citations("Breach of Article B3.3.1 of the FIA Formula One Sporting Regulations.")
+    assert cited.citations == [("F1_REGULATIONS", "B3.3.1")] and not cited.unsupported
+    cited = parse_citations("Breach of Article C9.3 of the FIA Formula One Sporting Regulations.")
+    assert cited.citations == [] and len(cited.unsupported) == 1

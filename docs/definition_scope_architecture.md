@@ -1,6 +1,6 @@
 # F1 Stewards RAG: scope and architecture
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-22_
 
 ## Summary and decisions
 
@@ -45,10 +45,12 @@ The system reports which precedents are similar and how they differ. It never st
 
 | Source | Content | Format | Status |
 | --- | --- | --- | --- |
-| F1 Regulations 2026, Section A (General) and Section B (Sporting) | The rules, several issues per season (Section B 2026 has at least issues 05, 06, 07 and 09) | PDF | Located on fia.com, parsing not yet tested |
-| Sporting Regulations 2022–2025 | Older rules, with the earlier numbering (`34.14 a)`) | PDF | Verified on 2025 Issue 5 |
-| International Sporting Code, Appendix L | Driving conduct; collisions are judged under Appendix L, Chapter IV, Article 2 | PDF | Cited by decisions; to download |
-| Stewards' guidelines for driving standards and penalties | The penalty criteria, public since 2025 | PDF | To verify |
+| F1 Regulations 2026, Section A (General) and Section B (Sporting) | The rules, several issues per season. Every issue in force on at least one day of its season is loaded | PDF | Format verified on Section B 2026; to load in E4 |
+| Sporting Regulations 2022–2025 | Older rules, with the earlier numbering (`34.14 a)`), same rule for the issues | PDF | Verified on 2025 Issue 5; to load in E4 |
+| International Sporting Code 2022–2026 | The whole Code, every edition listed on fia.com. More than a third of the ISC citations point outside Appendix L, most of them to `Article 12.2.1 i)` | PDF, French and English columns | Format verified; to load in E4 |
+| ISC Appendix L 2022–2026, Chapters III and IV | Driving conduct; collisions are judged under Appendix L, Chapter IV, Article 2. fia.com lists only the last edition of each year | PDF, French and English columns | Format verified on Chapter IV; to load in E4 |
+| ISC Appendix H 2025 and 2026, Article 2 | The article of Appendix H that decisions cite. Not listed on fia.com before 2025 | PDF, French and English columns | Format verified on 2026; to load in E4 |
+| Stewards' guidelines for driving standards and penalties, 2025 and 2026 | The penalty criteria, public since 2025 | PDF; the penalties are a table | Format verified; to load in E4 |
 | Event documents: decisions, summons, offence notes, right of review | Per Grand Prix, numbered (`Document 80`) | PDF, digital text | ✅ 3 downloaded and parsed (spike) |
 | FastF1 | Calendar, sessions and results, to anchor every document to an event | API | Already used in the F1 race pace project |
 
@@ -93,7 +95,7 @@ decisions(decision_id, doc_id, event_id, doc_number, session, incident_time, fac
           infringement, decision, reason, penalty_type, penalty_value, penalty_points,
           penalty_suspended, outcome_status, outcome_doc_id)      ← one row per decision document
 decision_cars(decision_car_id, decision_id, car, driver, competitor)  ← one row per car; only competitor for a team
-decision_citations(decision_id, code, ref, article_id)            ← resolved to the version in force
+decision_citations(decision_id, code, ref, article_id, resolution)  ← resolved to the version in force; resolution: exact | parent | uncertain | unresolved
 document_links(link_id, from_doc_id, relation, to_event_id,
                to_doc_number, to_doc_id)                          ← summons, decides, admits_review, reviews, appeals; to_doc_id is empty until that document is loaded
 chunks(chunk_id, article_id, decision_id, chunking, chunk_index,
@@ -109,7 +111,9 @@ showcase(showcase_id, question, answer, citations, trace_ref, recorded_at)  ← 
 app_settings(key, value, updated_at)                              ← llm_enabled
 ```
 
-Views for `rag_reader`: `v_decisions` (decisions with event, season, cars and outcome), `v_decision_citations`, `v_articles` (article versions with their dates in force and the link to the issue) and `v_freshness` (newest document and last successful run), plus the read paths of the retrieval tools. `penalty_type` and `penalty_value` are normalised from the free-text `Decision` field ("5 second time penalty", "No penalty is applied", "Drive through", grid drops) by a rule-based parser with a test per pattern.
+Views for `rag_reader`: `v_decisions` (decisions with event, season, cars and outcome), `v_decision_citations` (citations with their `resolution`), `v_articles` (article versions with their dates in force and the link to the issue) and `v_freshness` (newest document and last successful run), plus the read paths of the retrieval tools. `penalty_type` and `penalty_value` are normalised from the free-text `Decision` field ("5 second time penalty", "No penalty is applied", "Drive through", grid drops) by a rule-based parser with a test per pattern.
+
+`resolution` says how far a citation can be trusted: `exact` (the cited article, in the version in force on the event date), `parent` (the cited level does not exist, so the nearest level above it is linked), `uncertain` (Appendix L or H, where the article changed that year, is new, or has no earlier edition to compare, so the date of the change is unknown) and `unresolved` (nothing to link; the only case with an empty `article_id`). The evaluation can leave out the uncertain links.
 
 ## Architecture
 
@@ -121,9 +125,9 @@ Five zones, left to right: external sources, the ingestion pipeline (one impleme
 
 1. **Events.** The calendar comes from FastF1, and its `EventName` is the canonical event name. Each FIA event name is matched to it by a normalised name (no accents, sponsors, "Formula 1" or "Grand Prix"), then by `config/event_aliases.json`. An FIA event that still does not match is skipped and reported, never created. The event of a document is the event of the page that lists it, not the first line of the PDF.
 2. **Crawler.** Lists the documents of each event and the regulation issues of each season, and downloads only what is new (idempotent by URL and hash). Before downloading, each title falls in a bucket: stewards (downloaded), not stewards (classifications, timetables, entry lists…: skipped and listed in the run report) or neither (downloaded, and the text decides). It waits at least 10 s between requests (`Crawl-delay` of `robots.txt`), identifies itself with a fixed user agent without personal data, trusts the system certificates (`truststore`) and keeps the PDFs in a local cache under `data/raw/`. Recalled entries are stored without file, matched by event and title so they are not inserted twice. When it runs is described in [Backfill and incremental updates](#backfill-and-incremental-updates).
-3. **Parser by document kind.** Decisions use the template fields (`No / Driver`, `Competitor`, `Time`, `Session`, `Fact`, `Infringement` or `Offence`, `Decision`, `Reason`) and the header (`Document`, `Date`, `Time`). Regulations are split by article heading into a tree (`B1` → `B1.6` → `B1.6.2` → `B1.6.2a`). A document kind the parser does not recognise is stored with `kind = unknown` and reported, never silently dropped. A document that fails to parse is stored with its text and `parse_error`, and the `reparse` mode rebuilds it from the database once the parser is fixed.
+3. **Parser by document kind.** Decisions use the template fields (`No / Driver`, `Competitor`, `Time`, `Session`, `Fact`, `Infringement` or `Offence`, `Decision`, `Reason`) and the header (`Document`, `Date`, `Time`). Regulations are read with `pdfplumber`, which allows dropping struck-out text, page headers and the French column of the Code before parsing (`pypdf` returns repealed wording as if it were in force), and are split by article heading into a tree (`B1` → `B1.6` → `B1.6.2` → `B1.6.2a`). Each article holds only its own text, not that of its children. The guidelines give one article per lettered section and one per offence of the penalty table. A parser fix for regulations is rerun from the cached PDFs, because the stored text does not say what was struck out. A document kind the parser does not recognise is stored with `kind = unknown` and reported, never silently dropped. A document that fails to parse is stored with its text and `parse_error`, and the `reparse` mode rebuilds it from the database once the parser is fixed.
 4. **Normaliser.** Penalty type and value (by a fixed order of severity; unmatched wording is `other` and reported), applied articles with their code, written in the canonical spelling of `src/common/refs.py` (shared with the regulations parser), and referenced document numbers (`documents 68 & 69`).
-5. **Linker.** Resolves each citation to the article version in force on the event date, links summons, decisions, right of review and appeal documents, recomputes the `outcome_status` of every decision whose chain changed, and maintains the article crosswalk. Review outcomes come from pattern rules; a review the rules cannot read has no effect until an entry in `config/outcome_overrides.json` settles it.
+5. **Linker.** Resolves each citation to the article version in force on the event date and records how in `resolution`, links summons, decisions, right of review and appeal documents, recomputes the `outcome_status` of every decision whose chain changed, and maintains the article crosswalk. Review outcomes come from pattern rules; a review the rules cannot read has no effect until an entry in `config/outcome_overrides.json` settles it.
 
 **Article crosswalk.** The 2026 decisions cite articles in a new scheme (`B1.6.2a`). Earlier decisions cite the previous one (`34.14 a)`), confirmed in [`e1_findings.md`](e1_findings.md). Candidate pairs between the last pre-2026 issue and the first 2026 issue are generated by title and embedding similarity, then validated by hand, with `confidence` and `validated_by` stored per pair. Only validated pairs are used to answer `cross_season` questions.
 
@@ -267,7 +271,7 @@ DECISIONS.md
 | 0. Supabase schema | Migrations create every table, `pgvector`, the full-text index, RLS, the `rag_reader` role and its views |
 | 1. Verify numbering and older templates | Decisions from 2023–2025 are downloaded and parsed, and it is known whether they cite a different numbering scheme |
 | 2. Ingestion of decisions | The local backfill has every decision from 2022 to today in `decisions`, with penalty, citations and `outcome_status`, and a report of documents that failed to parse |
-| 3. Ingestion of regulations | Every issue of the Sporting Regulations 2022–2025, Sections A and B of 2026 and Appendix L is split into article versions with their issue ranges |
+| 3. Ingestion of regulations | Every in-scope issue of the Sporting Regulations 2022–2025, Sections A and B of 2026, the International Sporting Code with its parts of Appendices L and H, and the guidelines is split into article versions with their issue ranges |
 | 4. Golden set, precedent set and baselines | Both automatic sets exist and long-context and naive RAG have a recorded run |
 | 5. Hybrid RAG | Hybrid search with reranker and version filter beats naive RAG on retrieval for `rule_lookup` and `precedent` |
 | 6. Hand-made sets | Curated, aggregate, multi-hop and unanswerable sets have 5 to 8 questions per type, and the judge has measured agreement |
@@ -286,7 +290,7 @@ DECISIONS.md
 | Terms of use of fia.com restrict automated access or reuse | Read them before step 1. Personal, non-commercial use; PDFs stay local and only links are published. Read on 2026-12-13 (see [`e1_findings.md`](e1_findings.md)): answers quote short passages with their reference, and content is removed if the FIA asks |
 | Bot protection (fia.com is behind Cloudflare) | Low request rate, runs started by hand, cache by hash. A block stops ingestion of new events but not the project |
 | Older documents with another template or numbering | Step 1 checks them first; parser per document kind and season, with a report of unparsed documents |
-| Regulation PDFs with tables, footnotes and change marks (`pypdf` also returns struck-out, repealed text) | Drop struck-out text and normalise ligatures before hashing; parse by heading; tables kept as text blocks; a manual check of a sample of articles per issue |
+| Regulation PDFs with tables, footnotes and change marks (`pypdf` also returns struck-out, repealed text) | Drop struck-out text and normalise ligatures before hashing; parse by heading; tables kept as text blocks; automatic checks on every issue (order, gaps, leftover headers) and a manual check of about 100 articles |
 | Leakage in the golden set (the question names the article) | Article references are removed from `Fact` and `Reason`, a test asserts no `Article` token remains, and only the articles index is searched |
 | Judge that does not agree with a human | Calibration set; metrics with low agreement are not reported |
 | Answers that sound authoritative on fairness | Answer contract: similar cases and differences, never a verdict; tested in the unanswerable set |
@@ -308,7 +312,6 @@ DECISIONS.md
 
 Step 1 is done: see [`e1_findings.md`](e1_findings.md).
 
-- Format of the stewards' guidelines and of ISC Appendix L.
 - Supabase free plan: pausing policy.
 - Free-tier host for the API (memory, sleep on idle, cold start).
 

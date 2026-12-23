@@ -24,7 +24,7 @@ An agent built with LangGraph chooses between hybrid search, SQL, precedents and
 - [x] Project foundation and ingestion spike
 - [x] Source checks: templates, article numbering, regulation PDFs and terms of use
 - [x] Database schema and access roles
-- [ ] Ingestion of decisions and regulations
+- [x] Ingestion of decisions and regulations
 - [ ] Index, baselines and evaluation sets
 - [ ] Agent and tools
 - [ ] API and public demo
@@ -33,7 +33,7 @@ One finding so far: the regulation PDFs keep repealed wording as struck-out text
 
 ## Run it locally
 
-Only the foundation and the database schema run today. They need [uv](https://docs.astral.sh/uv/) and, for MLflow and the database tests, Docker.
+The foundation, the database schema and the ingestion run today. They need [uv](https://docs.astral.sh/uv/) and, for MLflow and the database tests, Docker.
 
 ```bash
 uv sync
@@ -65,6 +65,18 @@ uv run python -m src.ingestion.run reparse [--season 2025] [--event "Monaco Gran
 
 `reparse` rebuilds the parse of stored documents after a parser fix, without calling fia.com. Each run writes a report in `data/reports/`. Figures and checks are in [the ingestion report](docs/e3_ingestion.md).
 
+### Regulations
+
+The Sporting Regulations of 2022 to 2025, Sections A and B of the 2026 F1 Regulations, the International Sporting Code (with parts of Appendices L and H) and the stewards' guidelines are split into articles, one row for each version of the text. Each citation of a decision is then linked to the version in force on the date of its event.
+
+```bash
+uv run python -m src.ingestion.run regulations [--code ISC] [--season 2026] [--dry-run]
+```
+
+`--dry-run` lists the issues and their dates in force without downloading a PDF. The PDFs are kept in `data/raw/regulations/` (never committed), so a second run downloads none. Figures, checks and known limits are in [the regulations report](docs/e4_regulations.md).
+
+### Database tests
+
 The database tests build the schema from scratch in a disposable Postgres, never in Supabase. Without it they are skipped.
 
 ```bash
@@ -78,6 +90,8 @@ uv run pytest
 - [Database: diagram and explanation](docs/database.md)
 - [Decision log](DECISIONS.md)
 - [Source checks](docs/e1_findings.md)
+- [Ingestion of decisions: figures and checks](docs/e3_ingestion.md)
+- [Ingestion of regulations: figures and checks](docs/e4_regulations.md)
 
 ## Disclaimer
 

@@ -90,7 +90,8 @@ TABLES = {
         PF decision_id bigint
         PK code text
         PK ref text
-        FK article_id bigint?"""),
+        FK article_id bigint?
+        - resolution text"""),
     "articles": ("core", COL[3], 570, "read", """
         PK article_id bigint
         - code text
@@ -169,7 +170,7 @@ TABLES = {
 
 VIEWS = [
     ("v_decisions", ["One row per decision, with its cars", "and final outcome", "from decisions, decision_cars,", "events, source_documents"]),
-    ("v_decision_citations", ["One row per decision and cited", "article", "from decision_citations, decisions,", "events, source_documents"]),
+    ("v_decision_citations", ["One row per decision and cited", "article, with its resolution", "from decision_citations, decisions,", "events, source_documents"]),
     ("v_articles", ["One row per article version, with", "its dates in force", "from articles, regulation_issues,", "source_documents"]),
     ("v_freshness", ["Always one row: newest document", "and last successful run", "from source_documents, events,", "ingestion_runs"]),
 ]

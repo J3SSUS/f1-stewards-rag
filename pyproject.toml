@@ -19,6 +19,7 @@ dev = [
 ]
 ingest = [
     "fastf1>=3.10.0",
+    "pdfplumber>=0.11.11",
 ]
 
 [tool.ruff]
