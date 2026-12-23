@@ -5,7 +5,7 @@ from functools import cache
 
 import pytest
 
-from src.ingestion.layout import Line, clean, join, read
+from src.ingestion.layout import Line, clean, join, read, read_boxes
 from tests.ingestion.regulations_corpus import FIXTURES, by_id, fixture_layout
 
 WIDTH, HEIGHT = 595, 842
@@ -22,6 +22,11 @@ class Page:
         data = data.replace(b"(", rb"\(").replace(b")", rb"\)")
         font = "F2" if bold else "F1"
         self.ops.append(f"BT /{font} {size} Tf {x} {HEIGHT - y} Td (".encode() + data + b") Tj ET")
+        return self
+
+    def rule(self, x0, x1, y0, y1):
+        """A black border of a table, from corner to corner."""
+        self.ops.append(f"0 g {x0} {HEIGHT - y1} {x1 - x0} {y1 - y0} re f".encode())
         return self
 
     def bar(self, x0, x1, y, height=0.6):
@@ -176,6 +181,25 @@ def test_a_word_cut_at_its_hyphen_is_put_together():
     assert join([line("a Stop-"), line("and-Go Penalty and/"), line("or"), line("DOT –")]) == (
         "a Stop-and-Go Penalty and/or\nDOT –"
     )
+
+
+def test_the_boxes_of_a_table_are_those_of_its_black_rules():
+    page = Page()
+    for y in (100, 130, 200, 230):
+        page.rule(40, 560, y, y + 0.5)
+    for x in (40, 300, 559.5):
+        page.rule(x, x + 0.5, 100, 130).rule(x, x + 0.5, 130, 200)
+    page.rule(40, 40.5, 200, 230).rule(559.5, 560, 200, 230)
+    page.text(50, 120, "Offence").text(310, 120, "Race")
+    page.text(50, 145, "Causing a").text(50, 160, "collision").text(310, 145, "10s Penalty")
+    page.bar(45, 290, 150, height=12)  # the background of a line is not a border
+    page.text(50, 220, "Pit Stops")
+    boxes = read_boxes(make_pdf(page))
+    assert [[[line.text for line in cell] for cell in box.cells] for box in boxes] == [
+        [["Offence"], ["Race"]],
+        [["Causing a", "collision"], ["10s Penalty"]],
+        [["Pit Stops"]],
+    ]
 
 
 # --- the fixture set ----------------------------------------------------------------------------

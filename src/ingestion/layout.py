@@ -13,6 +13,8 @@ columns. Here each page goes through these steps:
 
 A line keeps its position, size and weight: the parsers tell a heading from a cross-reference with
 them. `join` turns lines into the text of an article.
+
+`read_boxes` reads a document that is a table, the penalty guidelines, box by box.
 """
 
 import re
@@ -55,6 +57,14 @@ class Layout:
     lines: list[Line]
     struck: int  # characters dropped as struck out
     headers: list[str]  # header and footer texts dropped, numbers as `#`; for the report
+
+
+@dataclass(frozen=True)
+class Box:
+    """One row of a table: what lies between two black rules that cross the page."""
+
+    page: int
+    cells: list[list[Line]]  # one for each column; a heading across the table has only one
 
 
 def clean(text: str) -> str:
@@ -223,3 +233,83 @@ def read(content: bytes, english_column: bool = False) -> Layout:
                 )
             )
     return Layout(lines, struck, headers)
+
+
+def _is_black(shape: dict) -> bool:
+    colour = shape.get("non_stroking_color")
+    values = colour if isinstance(colour, (tuple, list)) else (colour,)
+    return bool(values) and all(value == 0 for value in values)
+
+
+def _merged(values: list[float]) -> list[float]:
+    """Sorted positions, with those of one thick or doubled rule taken once."""
+    result: list[float] = []
+    for value in sorted(values):
+        if not result or value - result[-1] > 2:
+            result.append(value)
+    return result
+
+
+def _note_marks(row: list[dict]) -> list[dict]:
+    """`environment2` with a small raised 2 becomes `environment [Note 2]`."""
+    size = max(char["size"] for char in row)
+    return [
+        {**char, "text": f" [Note {char['text']}] "}
+        if char["text"].isdigit() and char["size"] < 0.8 * size
+        else char
+        for char in row
+    ]
+
+
+def _cell(chars: list[dict], page: int) -> list[Line]:
+    lines = []
+    for row in _rows(chars):
+        if text := _text(_note_marks(row)):
+            visible = [char for char in row if char["text"].strip()]
+            bold = ["bold" in char["fontname"].lower() for char in visible]
+            lines.append(
+                Line(
+                    page=page,
+                    top=round(visible[0]["top"], 1),
+                    x0=round(visible[0]["x0"], 1),
+                    x1=round(visible[-1]["x1"], 1),
+                    size=round(visible[0]["size"], 1),
+                    bold=bold[0],
+                    text=text,
+                    all_bold=all(bold),
+                )
+            )
+    return lines
+
+
+def read_boxes(content: bytes) -> list[Box]:
+    """The rows of the tables of a PDF whose rows are separated by black rules.
+
+    The cells of the file are smaller than what one sees, one for each line of text, so only the
+    black rules count: those that cross the table, and the vertical ones between two of them."""
+    boxes = []
+    with pdfplumber.open(BytesIO(content)) as pdf:
+        for number, page in enumerate(pdf.pages, start=1):
+            black = [rect for rect in page.rects if _is_black(rect)]
+            flat = [r for r in black if r["bottom"] - r["top"] <= BAR_HEIGHT]
+            tall = [r for r in black if r["x1"] - r["x0"] <= BAR_HEIGHT]
+            struck = {id(char) for char in _struck(page)}
+            chars = [char for char in page.chars if id(char) not in struck]
+            rules = []
+            for y in _merged([r["top"] for r in flat]):
+                pieces = [r for r in flat if abs(r["top"] - y) <= 2]
+                if sum(r["x1"] - r["x0"] for r in pieces) > 0.8 * page.width:
+                    rules.append(y)
+            for top, bottom in zip(rules, rules[1:], strict=False):
+                edges = _merged(
+                    [r["x0"] for r in tall if r["top"] < bottom - 3 and r["bottom"] > top + 3]
+                )
+                inside = [c for c in chars if top <= (c["top"] + c["bottom"]) / 2 < bottom]
+                cells = [
+                    _cell([c for c in inside if x0 <= (c["x0"] + c["x1"]) / 2 < x1], number)
+                    for x0, x1 in zip(edges, edges[1:], strict=False)
+                ]
+                if any(cells):
+                    boxes.append(Box(number, cells))
+            page.close()
+    return boxes

@@ -651,7 +651,8 @@
     "issue_no": "01",
     "file": "2026_f1_driving_standards_guidelines.pdf",
     "pages": [
-      1
+      1,
+      2
     ],
     "note": "numbered caveats before section A give no article",
     "articles": [
@@ -664,8 +665,8 @@
         "ref": "Driving Standards, B",
         "parent_ref": null,
         "title": "Overtaking on the OUTSIDE of a corner",
-        "text_sha256": "3add7207da398856f548cecc8e8d5b0c06fac53d6a4ff8c2aefeb64ab9135295",
-        "words": 76
+        "text_sha256": "346564f1893c5e4058441fca04c8a75e96023e7627e011d0a25393fad63e6a63",
+        "words": 109
       }
     ],
     "all_refs": [
@@ -736,7 +737,7 @@
         "title": "Forcing a driver off the track"
       },
       {
-        "ref": "Penalties, All wheels not fitted at the 5-minute signal",
+        "ref": "Penalties, All wheels not fitted at the 5-minute signal (Start Procedure)",
         "parent_ref": null,
         "title": "All wheels not fitted at the 5-minute signal"
       },
