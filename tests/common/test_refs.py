@@ -6,6 +6,7 @@ from src.common.refs import (
     GUIDELINES,
     ISC,
     canonical,
+    f1_heading,
 )
 
 
@@ -44,3 +45,20 @@ def test_unreadable_references_and_unknown_codes_raise():
         canonical(F1_SPORTING_REGULATIONS, "the pit lane rules")
     with pytest.raises(ValueError):
         canonical("F1_TECHNICAL_REGULATIONS", "3.5.9")
+
+
+@pytest.mark.parametrize(
+    ("code", "line", "expected"),
+    [
+        (F1_REGULATIONS, "ARTICLE B4: SESSIONS (LTCS)", ("B4", "SESSIONS (LTCS)")),
+        (F1_REGULATIONS, "B1.6.2 Pit Lane Safety", ("B1.6.2", "Pit Lane Safety")),
+        (F1_REGULATIONS, "B1.6.2a applies", None),
+        (F1_REGULATIONS, "34.14 In all cases", None),
+        (F1_SPORTING_REGULATIONS, "34) PIT ENTRY", ("34", "PIT ENTRY")),
+        (F1_SPORTING_REGULATIONS, "34.14 In all cases", ("34.14", "In all cases")),
+        (F1_SPORTING_REGULATIONS, "34.14a) applies", None),
+        (F1_SPORTING_REGULATIONS, "24 hours before", None),
+    ],
+)
+def test_f1_heading(code, line, expected):
+    assert f1_heading(code, line) == expected

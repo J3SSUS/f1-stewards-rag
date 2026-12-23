@@ -155,6 +155,8 @@ def test_a_line_keeps_what_tells_a_heading_from_a_reference():
     [
         ("o`icial", "official"),
         ("O=icials", "Officials"),
+        ("“OWicial", "“Official"),
+        ("turned o` automatically", "turned off automatically"),
         ("su`iciently", "sufficiently"),
         ("Speci\ufb01c", "Specific"),
         ("non\u2010compliance", "non-compliance"),

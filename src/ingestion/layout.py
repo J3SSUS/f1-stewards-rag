@@ -29,7 +29,8 @@ EDGE = 0.1  # share of the page height, at the top and at the bottom, where head
 SAME_LINE = 3  # points between the baselines of two characters of one line
 SEGMENT_GAP = 12  # points; a wider gap separates two pieces of a header
 
-_LIGATURE = re.compile(r"(?<=[A-Za-z])[=`](?=[A-Za-z])")  # `o`icial`, `O=icial`: Section B issue 08
+# Section B issue 08 writes `ff` as `o`icial`, `turned o``, `O=icial` and `OWicial`
+_LIGATURE = re.compile(r"(?<=[A-Za-z])`|(?<=[A-Za-z])=(?=[A-Za-z])|(?<=\bO)W(?=ici)")
 _HYPHENS = str.maketrans({"\u2010": "-", "\u2011": "-", "\u00ad": None})
 _BULLETS = str.maketrans({"\uf0a7": "•", "\uf0b7": "•", "▪": "•"})
 # a page can start with an article: `B#.#.#`, `#.#`, `#)`, `a)`, `ii.` are never headers
@@ -46,6 +47,7 @@ class Line:
     size: float  # of most of its characters
     bold: bool  # its first word is bold
     text: str
+    all_bold: bool = False  # every letter is bold: a title and not only its number
 
 
 @dataclass(frozen=True)
@@ -217,6 +219,7 @@ def read(content: bytes, english_column: bool = False) -> Layout:
                     size=Counter(round(c["size"], 1) for c in row).most_common(1)[0][0],
                     bold="bold" in row[0]["fontname"].lower(),
                     text=_text(row),
+                    all_bold=all("bold" in c["fontname"].lower() for c in row if c["text"].strip()),
                 )
             )
     return Layout(lines, struck, headers)
