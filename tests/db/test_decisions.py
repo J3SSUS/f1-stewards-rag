@@ -41,7 +41,35 @@ def test_a_decision_against_a_team_is_stored_once(insert, decision):
 def test_citation_can_wait_for_its_article(schema, insert, decision):
     decision_id = insert("decisions", **decision)
     insert("decision_citations", decision_id=decision_id, code="F1_REGULATIONS", ref="B1.6.2a")
-    assert schema.execute("select article_id from decision_citations").fetchone() == (None,)
+    row = schema.execute("select article_id, resolution from decision_citations").fetchone()
+    assert row == (None, "unresolved")
+
+
+@pytest.fixture
+def citation(insert, decision) -> dict:
+    """Values of a citation, ready to insert. Its decision is already stored."""
+    decision_id = insert("decisions", **decision)
+    return {"decision_id": decision_id, "code": "F1_SPORTING_REGULATIONS", "ref": "34.14a"}
+
+
+@pytest.mark.parametrize("resolution", ["exact", "parent", "uncertain"])
+def test_a_resolved_citation_has_an_article(insert, citation, article, resolution):
+    with pytest.raises(errors.CheckViolation, match="only_unresolved_citations_lack_an_article"):
+        insert("decision_citations", **citation, resolution=resolution)
+    article_id = insert("articles", **article)
+    insert("decision_citations", **citation, resolution=resolution, article_id=article_id)
+
+
+def test_an_unresolved_citation_has_no_article(insert, citation, article):
+    article_id = insert("articles", **article)
+    with pytest.raises(errors.CheckViolation, match="only_unresolved_citations_lack_an_article"):
+        insert("decision_citations", **citation, resolution="unresolved", article_id=article_id)
+
+
+def test_an_unknown_resolution_is_rejected(insert, citation, article):
+    article_id = insert("articles", **article)
+    with pytest.raises(errors.CheckViolation, match="citation_resolution_is_known"):
+        insert("decision_citations", **citation, resolution="guess", article_id=article_id)
 
 
 def test_link_can_point_to_a_document_that_is_not_loaded(schema, insert, document, event_id):
