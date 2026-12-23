@@ -1,0 +1,698 @@
+[
+  {
+    "id": "sporting-2022-9",
+    "code": "F1_SPORTING_REGULATIONS",
+    "section": null,
+    "season": 2022,
+    "issue_no": "9",
+    "file": "fia_2022_formula_1_sporting_regulations_-_issue_9_-_2022-10-19_0.pdf",
+    "pages": [
+      37,
+      38
+    ],
+    "note": "oldest F1 format; a letter list followed by text of its parent (34.9)",
+    "articles": [
+      {
+        "ref": "33.3",
+        "parent_ref": "33",
+        "title": null
+      },
+      {
+        "ref": "33.4",
+        "parent_ref": "33",
+        "title": null,
+        "text_sha256": "67f2d71aebecb41e4463db8a18ccdf000f8322a00b08630b3200514bd09d3182"
+      },
+      {
+        "ref": "34",
+        "parent_ref": null,
+        "title": "PIT ENTRY, PIT LANE AND PIT EXIT",
+        "text_sha256": "3310dd184de5cab16194093d87f0c335307151e27eaf6331b97540b422ec1c5f"
+      },
+      {
+        "ref": "34.7",
+        "parent_ref": "34",
+        "title": null,
+        "text_sha256": "dd9e4632493c4860ef69826b73ffc2468e183cde6cbc422b767218977a0a08f8"
+      },
+      {
+        "ref": "34.7a",
+        "parent_ref": "34.7",
+        "title": null,
+        "text_sha256": "54d51e0aca42d2a4bdb7b2b5cdce5cfd34c220b64b6e559454fc51aa0de9ae10"
+      },
+      {
+        "ref": "34.9b",
+        "parent_ref": "34.9",
+        "title": null,
+        "text_sha256": "17d67c4de11f75cd9cbf8cd638da4c8639cfe7899f72863c90450857166a11a7"
+      },
+      {
+        "ref": "34.14",
+        "parent_ref": "34",
+        "title": null,
+        "text_sha256": "f8a4d43f7070b1edc5c450be509087b526ce2a4fc94517b2dd54c0221e0589a7"
+      },
+      {
+        "ref": "34.14a",
+        "parent_ref": "34.14",
+        "title": null,
+        "text_sha256": "83967dbfe23432ef7a2afa43fabe7a216e4fc71a755279c5a8d8166f38f3a941"
+      }
+    ]
+  },
+  {
+    "id": "sporting-2025-5",
+    "code": "F1_SPORTING_REGULATIONS",
+    "section": null,
+    "season": 2025,
+    "issue_no": "5",
+    "file": "fia_2025_formula_1_sporting_regulations_-_issue_5_-_2025-04-30.pdf",
+    "pages": [
+      28,
+      41,
+      42
+    ],
+    "note": "coloured new text; ligatures; text of the parent after a list (34.9)",
+    "articles": [
+      {
+        "ref": "26",
+        "parent_ref": null,
+        "title": "GENERAL SAFETY",
+        "text_sha256": "353ae46a5203d88bbdd29339385aee7cf756b0a423a8ce2805ccb29be9f59c5d"
+      },
+      {
+        "ref": "26.1a",
+        "parent_ref": "26.1",
+        "title": null
+      },
+      {
+        "ref": "26.1b",
+        "parent_ref": "26.1",
+        "title": null,
+        "text_sha256": "d3b24733c59b48b8416430d6bea9ffddd391ff27eb7234cb975d7e616dd2e824"
+      },
+      {
+        "ref": "34",
+        "parent_ref": null,
+        "title": "PIT ENTRY ROAD, PIT LANE AND PIT EXIT ROAD",
+        "text_sha256": "8e7a955b9d6f0c29f96d784d158d48d38358d1815888a1dddb09d4c8131a408c"
+      },
+      {
+        "ref": "34.8",
+        "parent_ref": "34",
+        "title": null
+      },
+      {
+        "ref": "34.9",
+        "parent_ref": "34",
+        "title": null,
+        "text_sha256": "5552d7b3a6a634149e4027dc36aa72e843a3d4ffe1d30343a2797725a2169306"
+      },
+      {
+        "ref": "34.9e",
+        "parent_ref": "34.9",
+        "title": null,
+        "text_sha256": "a1833687320fced8180da303d5be22570f2ff7f404bb59bf03d670e0668c8597"
+      },
+      {
+        "ref": "34.11",
+        "parent_ref": "34",
+        "title": null,
+        "text_sha256": "dc455ebfe7984f2a9681092ae73f680d997b74ea50b0ad4bc6085adfa7e5a92a"
+      }
+    ]
+  },
+  {
+    "id": "section-b-2026-08",
+    "code": "F1_REGULATIONS",
+    "section": "B",
+    "season": 2026,
+    "issue_no": "08",
+    "file": "fia_2026_f1_regulations_-_section_b_sporting_-_iss_08_-_2026-08-05_7.pdf",
+    "pages": [
+      9
+    ],
+    "note": "the wording that issue 09 strikes out is in force here",
+    "articles": [
+      {
+        "ref": "B1.6.2",
+        "parent_ref": "B1.6",
+        "title": "Pit Lane Safety"
+      },
+      {
+        "ref": "B1.6.2a",
+        "parent_ref": "B1.6.2",
+        "title": null,
+        "text_sha256": "07ddedb94efd61386611f2ae1481d288d524b3d74b2d5787f96d236f33d83c70"
+      },
+      {
+        "ref": "B1.6.2b",
+        "parent_ref": "B1.6.2",
+        "title": null,
+        "text_sha256": "770633776daeae84e9d26b2cbb2ca50fe124d6d70ef0f5c6c10de45dbcc41412"
+      },
+      {
+        "ref": "B1.6.2b.iii",
+        "parent_ref": "B1.6.2b",
+        "title": null,
+        "text_sha256": "4d96ef9152e44a9e8ae1fab1fe04f23814b03283eb7a480bbf87a635df1a8778"
+      },
+      {
+        "ref": "B1.6.2c",
+        "parent_ref": "B1.6.2",
+        "title": null,
+        "text_sha256": "4fb82673c9a9e11dd941dcbabcfc06add3d837e94e3b4c5af5bdec704f6a3a2e"
+      }
+    ]
+  },
+  {
+    "id": "section-b-2026-09",
+    "code": "F1_REGULATIONS",
+    "section": "B",
+    "season": 2026,
+    "issue_no": "09",
+    "file": "fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf",
+    "pages": [
+      9,
+      10,
+      16,
+      33
+    ],
+    "note": "struck-out text in B1.6.2a and B1.9.6c.iv; an article cut by a page break (B1.6.2c)",
+    "articles": [
+      {
+        "ref": "B1.6.2",
+        "parent_ref": "B1.6",
+        "title": "Pit Lane Safety"
+      },
+      {
+        "ref": "B1.6.2a",
+        "parent_ref": "B1.6.2",
+        "title": null,
+        "text_sha256": "36c2f33a6a2f894cf8d3af1ed9f7af2a6d4884133aa782851838fd3e7681e1f1"
+      },
+      {
+        "ref": "B1.6.2b",
+        "parent_ref": "B1.6.2",
+        "title": null,
+        "text_sha256": "770633776daeae84e9d26b2cbb2ca50fe124d6d70ef0f5c6c10de45dbcc41412"
+      },
+      {
+        "ref": "B1.6.2b.iii",
+        "parent_ref": "B1.6.2b",
+        "title": null,
+        "text_sha256": "4d96ef9152e44a9e8ae1fab1fe04f23814b03283eb7a480bbf87a635df1a8778"
+      },
+      {
+        "ref": "B1.6.2c",
+        "parent_ref": "B1.6.2",
+        "title": null,
+        "text_sha256": "43b632be7a043a46beab6e810ef8a02a2fb44bee81a2eb86a21563b5638fdca5"
+      },
+      {
+        "ref": "B1.6.2c.i",
+        "parent_ref": "B1.6.2c",
+        "title": null
+      },
+      {
+        "ref": "B1.6.3",
+        "parent_ref": "B1.6",
+        "title": "Driving in the Pit Entry Road, Pit Lane And Pit Exit Road",
+        "text_sha256": "97ac24de20d484893347f0079dafc197af2b08df83c6c39c2d694a63478292cb"
+      },
+      {
+        "ref": "B1.9.6c.iv",
+        "parent_ref": "B1.9.6c",
+        "title": null,
+        "text_sha256": "4cb104d3b9fab5e6144db01d9eeccbf894918bb89d5378ed837d337bad91f598"
+      },
+      {
+        "ref": "B4",
+        "parent_ref": null,
+        "title": "LAP TIME CLASSIFIED SESSIONS (LTCS)"
+      },
+      {
+        "ref": "B4.1",
+        "parent_ref": "B4",
+        "title": "General Provisions for LTCS",
+        "text_sha256": "3e46860e6361a3b6981f2e109587b44d62f2b3c6875562506c9741072c4a3dcd"
+      },
+      {
+        "ref": "B4.1.1",
+        "parent_ref": "B4.1",
+        "title": null,
+        "text_sha256": "1c68b6d41ed88186c3892960a4ae2f493ab50a82d7e9f79183b4a0349f49e3dd"
+      }
+    ]
+  },
+  {
+    "id": "section-a-2026-03",
+    "code": "F1_REGULATIONS",
+    "section": "A",
+    "season": 2026,
+    "issue_no": "03",
+    "file": "fia_2026_f1_regulations_-_section_a_general_provisions_-_iss_03_-_2026-06-25.pdf",
+    "pages": [
+      5
+    ],
+    "note": "a dash list that gives no article (A1.2.2)",
+    "articles": [
+      {
+        "ref": "A1",
+        "parent_ref": null,
+        "title": "GENERAL PRINCIPLES"
+      },
+      {
+        "ref": "A1.1",
+        "parent_ref": "A1",
+        "title": "Overview",
+        "text_sha256": "d4b1ea5708dd532930a85188b45aff6f0a3ed458500c7577e0127a538eb0d100"
+      },
+      {
+        "ref": "A1.1.2",
+        "parent_ref": "A1.1",
+        "title": null,
+        "text_sha256": "ecfcbf5376075385e8a403e4907df83421a62d73c163bf16cc6c4f9ede254ed0"
+      },
+      {
+        "ref": "A1.2",
+        "parent_ref": "A1",
+        "title": "Applicable regulations",
+        "text_sha256": "f557701176fdfbfcc59522509d91c31b10b267bb0a01253f927801876e36d6a0"
+      },
+      {
+        "ref": "A1.2.2",
+        "parent_ref": "A1.2",
+        "title": null
+      },
+      {
+        "ref": "A1.2.3",
+        "parent_ref": "A1.2",
+        "title": "FIA F1 Documents",
+        "text_sha256": "5eccd34469bf8c998d7e7ef7b7899e16b38d4d27d83499c5f28070cf02cb796e"
+      },
+      {
+        "ref": "A1.2.3a",
+        "parent_ref": "A1.2.3",
+        "title": null
+      }
+    ]
+  },
+  {
+    "id": "isc-2022",
+    "code": "ISC",
+    "section": null,
+    "season": 2022,
+    "issue_no": "2022-01-01",
+    "file": "2022_international_sporting_code_fr-en_clean_version_23_january2022_.pdf",
+    "pages": [
+      52
+    ],
+    "note": "two columns; 12.2.1 k) is misconduct; the French column misnumbers it 12.2.2.k",
+    "articles": [
+      {
+        "ref": "Article 12.2.1 b)",
+        "parent_ref": "Article 12.2.1",
+        "title": null,
+        "text_sha256": "ea83a635c62a5e23402072584e483f6ad3484ff65739d8245605820cc144b7f5"
+      },
+      {
+        "ref": "Article 12.2.1 h)",
+        "parent_ref": "Article 12.2.1",
+        "title": null,
+        "text_sha256": "c885e0a487c4e8279614d4ff1699fe40f3d8e57e145711f56e61177f16918817"
+      },
+      {
+        "ref": "Article 12.2.1 i)",
+        "parent_ref": "Article 12.2.1",
+        "title": null,
+        "text_sha256": "fb187fbe702a81694ea58f04dd8c0d68ae984191a0621f01c89c585edabbff50"
+      },
+      {
+        "ref": "Article 12.2.1 k)",
+        "parent_ref": "Article 12.2.1",
+        "title": null
+      }
+    ]
+  },
+  {
+    "id": "isc-2026-06",
+    "code": "ISC",
+    "section": null,
+    "season": 2026,
+    "issue_no": "2026-06-26",
+    "file": "2026_international_sporting_code_fr-eng_3.pdf",
+    "pages": [
+      53,
+      54
+    ],
+    "note": "12.2.1 k) is now another rule; an article cut by a page break (12.2.1 c)",
+    "articles": [
+      {
+        "ref": "Article 12.1.2",
+        "parent_ref": "Article 12.1",
+        "title": "Limitation period",
+        "text_sha256": "c864680b59f0eeca2cdd1f6c2bebc0c8551c5db49e54830939ab0b42b9e91534"
+      },
+      {
+        "ref": "Article 12.2",
+        "parent_ref": "Article 12",
+        "title": "BREACH OF RULES",
+        "text_sha256": "9d459fa4746bb650962b7642d0f2d5199247441247e3dca318421e228114bdaf"
+      },
+      {
+        "ref": "Article 12.2.1",
+        "parent_ref": "Article 12.2",
+        "title": null,
+        "text_sha256": "a6efc1acf38cba2e98d9ceb2544127bd27cdb7b6a495e79906792915fc01c03f"
+      },
+      {
+        "ref": "Article 12.2.1 c)",
+        "parent_ref": "Article 12.2.1",
+        "title": null,
+        "text_sha256": "aebbc7315b4fea6267e60689c4b2bcdc353952326283ad78206cbfdddf65f48e"
+      },
+      {
+        "ref": "Article 12.2.1 h)",
+        "parent_ref": "Article 12.2.1",
+        "title": null,
+        "text_sha256": "c885e0a487c4e8279614d4ff1699fe40f3d8e57e145711f56e61177f16918817"
+      },
+      {
+        "ref": "Article 12.2.1 i)",
+        "parent_ref": "Article 12.2.1",
+        "title": null,
+        "text_sha256": "fb187fbe702a81694ea58f04dd8c0d68ae984191a0621f01c89c585edabbff50"
+      },
+      {
+        "ref": "Article 12.2.1 k)",
+        "parent_ref": "Article 12.2.1",
+        "title": null,
+        "text_sha256": "163a844f353520931ba3a8d372d8dc63405d12249c1dc43b4fb785d948b112a5"
+      }
+    ]
+  },
+  {
+    "id": "appendix-l-2022",
+    "code": "ISC",
+    "section": "Appendix L",
+    "season": 2022,
+    "issue_no": "2022-12-07",
+    "file": "appendix_l_2022_publie_le_7_decembre_2022.pdf",
+    "pages": [
+      53,
+      54,
+      55
+    ],
+    "note": "2 c) goes over a page break; Article 5 is the pit exit (Article 6 from 2023)",
+    "articles": [
+      {
+        "ref": "Appendix L, Chapter IV, Article 1",
+        "parent_ref": null,
+        "title": "Observance of signals",
+        "text_sha256": "d5cc2ecef62b09104899fc74b0c817489c1ae017db859eee27fe5e80fbeeca37"
+      },
+      {
+        "ref": "Appendix L, Chapter IV, Article 2",
+        "parent_ref": null,
+        "title": "Overtaking, car control and track limits",
+        "text_sha256": "e17e59d78cd09d34452f3fae90c7cecee48d97656635ebada01305604111e185"
+      },
+      {
+        "ref": "Appendix L, Chapter IV, Article 2 c)",
+        "parent_ref": "Appendix L, Chapter IV, Article 2",
+        "title": null,
+        "text_sha256": "7c202a07d71841c96666d7fc026cef8c6faf223a7835fe6f451d6248e0ed92a9"
+      },
+      {
+        "ref": "Appendix L, Chapter IV, Article 2 d)",
+        "parent_ref": "Appendix L, Chapter IV, Article 2",
+        "title": null,
+        "text_sha256": "302857773690c30e791fd2e25bf12fc350836a9f5113c3f44d97b14dcf8549de"
+      },
+      {
+        "ref": "Appendix L, Chapter IV, Article 5",
+        "parent_ref": null,
+        "title": "Exit from the pit lane",
+        "text_sha256": "c39f6f86aab657f264075acec275ddc005d4a7e74480cf583f9bf00270c499c1"
+      },
+      {
+        "ref": "Appendix L, Chapter IV, Article 5 b)",
+        "parent_ref": "Appendix L, Chapter IV, Article 5",
+        "title": null,
+        "text_sha256": "742d984746117cc861966a5749f022f74e1c8d8c0500ddb4414de72a0648b209"
+      }
+    ]
+  },
+  {
+    "id": "appendix-l-2024",
+    "code": "ISC",
+    "section": "Appendix L",
+    "season": 2024,
+    "issue_no": "2024-12-11",
+    "file": "5_-_appendix_l_2024_publie_le_11_decembre_2024.pdf",
+    "pages": [
+      56,
+      57
+    ],
+    "note": "struck-out sentence in 2 c); chapter heading on a dark box",
+    "articles": [
+      {
+        "ref": "Appendix L, Chapter IV, Article 1",
+        "parent_ref": null,
+        "title": "Observance of signals",
+        "text_sha256": "d5cc2ecef62b09104899fc74b0c817489c1ae017db859eee27fe5e80fbeeca37"
+      },
+      {
+        "ref": "Appendix L, Chapter IV, Article 2",
+        "parent_ref": null,
+        "title": "Overtaking, car control and track limits",
+        "text_sha256": "e17e59d78cd09d34452f3fae90c7cecee48d97656635ebada01305604111e185"
+      },
+      {
+        "ref": "Appendix L, Chapter IV, Article 2 c)",
+        "parent_ref": "Appendix L, Chapter IV, Article 2",
+        "title": null,
+        "text_sha256": "038c622d893a080e6207a19f2b6be90eb886688c44fffd33630000a159ae90f6"
+      },
+      {
+        "ref": "Appendix L, Chapter IV, Article 2 d)",
+        "parent_ref": "Appendix L, Chapter IV, Article 2",
+        "title": null,
+        "text_sha256": "302857773690c30e791fd2e25bf12fc350836a9f5113c3f44d97b14dcf8549de"
+      },
+      {
+        "ref": "Appendix L, Chapter IV, Article 3 f)",
+        "parent_ref": "Appendix L, Chapter IV, Article 3",
+        "title": null,
+        "text_sha256": "eb98ed0f29c10d8cc698431624dc9053132e9b5ec9cceb5639cd0705667b9c3e"
+      }
+    ]
+  },
+  {
+    "id": "appendix-h-2026",
+    "code": "ISC",
+    "section": "Appendix H",
+    "season": 2026,
+    "issue_no": "2026-10-19",
+    "file": "appendix_h_2026_published_19102026.pdf",
+    "pages": [
+      15,
+      19
+    ],
+    "note": "only Article 2; 2.5.4.1 is repeated among the changes for 2027 (page 176)",
+    "articles": [
+      {
+        "ref": "Appendix H, Article 2.5.3.4",
+        "parent_ref": "Appendix H, Article 2.5.3",
+        "title": "Other light signals",
+        "text_sha256": "03c5c3eb2aa40920c964d5ec8a8aaca4cf5fa3e002c727a22208ac3de2138d8f"
+      },
+      {
+        "ref": "Appendix H, Article 2.5.4",
+        "parent_ref": "Appendix H, Article 2.5",
+        "title": "Signals used by the Clerk of the Course or his deputy",
+        "text_sha256": "18bfba2ed90c95d046633c39468e661c98a7c5798693342d1f1b2e806509f393"
+      },
+      {
+        "ref": "Appendix H, Article 2.5.4.1",
+        "parent_ref": "Appendix H, Article 2.5.4",
+        "title": "Clerk of the Course flag signals",
+        "text_sha256": "51201b000024adec44f12e67da9fa3d323e6bf2f655065cbe8af8fe859563cca"
+      },
+      {
+        "ref": "Appendix H, Article 2.5.4.1 a)",
+        "parent_ref": "Appendix H, Article 2.5.4.1",
+        "title": "National flag"
+      },
+      {
+        "ref": "Appendix H, Article 2.5.5",
+        "parent_ref": "Appendix H, Article 2.5",
+        "title": "Signals used at marshal posts",
+        "text_sha256": "0efe4931e62212b531c20b729aba40a377c460ed06ec7bf7561a5aa928287073"
+      },
+      {
+        "ref": "Appendix H, Article 2.5.5 a)",
+        "parent_ref": "Appendix H, Article 2.5.5",
+        "title": "Red flag",
+        "text_sha256": "89c7eb4295a85497aa4bbf3370b07ed7851f2a288a437e372e967f428cbb84e8"
+      },
+      {
+        "ref": "Appendix H, Article 2.5.5 b)",
+        "parent_ref": "Appendix H, Article 2.5.5",
+        "title": "Yellow flag"
+      }
+    ]
+  },
+  {
+    "id": "driving-standards-2025",
+    "code": "GUIDELINES",
+    "section": "Driving Standards",
+    "season": 2025,
+    "issue_no": "4.1",
+    "file": "f1_driving_standards_guidelines_version_4.1_feb_20_2025.pdf",
+    "pages": [
+      1
+    ],
+    "note": "ligatures; titles end with a colon",
+    "articles": [
+      {
+        "ref": "Driving Standards, A",
+        "parent_ref": null,
+        "title": "Overtaking on the INSIDE of a corner"
+      },
+      {
+        "ref": "Driving Standards, B",
+        "parent_ref": null,
+        "title": "Overtaking on the OUTSIDE of a corner",
+        "text_sha256": "3add7207da398856f548cecc8e8d5b0c06fac53d6a4ff8c2aefeb64ab9135295"
+      },
+      {
+        "ref": "Driving Standards, C",
+        "parent_ref": null,
+        "title": "Chicanes and S-Bends"
+      }
+    ],
+    "all_refs": [
+      "Driving Standards, A",
+      "Driving Standards, B",
+      "Driving Standards, C",
+      "Driving Standards, D",
+      "Driving Standards, E",
+      "Driving Standards, F",
+      "Driving Standards, G",
+      "Driving Standards, H",
+      "Driving Standards, I",
+      "Driving Standards, J"
+    ]
+  },
+  {
+    "id": "driving-standards-2026",
+    "code": "GUIDELINES",
+    "section": "Driving Standards",
+    "season": 2026,
+    "issue_no": "01",
+    "file": "2026_f1_driving_standards_guidelines.pdf",
+    "pages": [
+      1
+    ],
+    "note": "numbered caveats before section A give no article",
+    "articles": [
+      {
+        "ref": "Driving Standards, A",
+        "parent_ref": null,
+        "title": "Overtaking on the INSIDE of a corner"
+      },
+      {
+        "ref": "Driving Standards, B",
+        "parent_ref": null,
+        "title": "Overtaking on the OUTSIDE of a corner",
+        "text_sha256": "3add7207da398856f548cecc8e8d5b0c06fac53d6a4ff8c2aefeb64ab9135295"
+      }
+    ],
+    "all_refs": [
+      "Driving Standards, A",
+      "Driving Standards, B",
+      "Driving Standards, C",
+      "Driving Standards, D",
+      "Driving Standards, E",
+      "Driving Standards, F",
+      "Driving Standards, G",
+      "Driving Standards, H",
+      "Driving Standards, I",
+      "Driving Standards, J",
+      "Driving Standards, K",
+      "Driving Standards, L"
+    ]
+  },
+  {
+    "id": "penalties-2025",
+    "code": "GUIDELINES",
+    "section": "Penalties",
+    "season": 2025,
+    "issue_no": "14 May 2025",
+    "file": "2025_f1_guidelines_penalty_points_overview_-_14_may_clean_0.pdf",
+    "pages": [
+      3
+    ],
+    "note": "a table of 8 columns",
+    "articles": [
+      {
+        "ref": "Penalties, Driving with / failing to stop of a car with significant & obvious damage",
+        "parent_ref": null,
+        "title": "Driving with / failing to stop of a car with significant & obvious damage"
+      },
+      {
+        "ref": "Penalties, Causing a collision",
+        "parent_ref": null,
+        "title": "Causing a collision"
+      },
+      {
+        "ref": "Penalties, Forcing a driver off the track",
+        "parent_ref": null,
+        "title": "Forcing a driver off the track"
+      }
+    ]
+  },
+  {
+    "id": "penalties-2026",
+    "code": "GUIDELINES",
+    "section": "Penalties",
+    "season": 2026,
+    "issue_no": "01",
+    "file": "2026_f1_penalty_guidelines.pdf",
+    "pages": [
+      3,
+      6
+    ],
+    "note": "group headings inside the table; empty cells",
+    "articles": [
+      {
+        "ref": "Penalties, Causing a collision",
+        "parent_ref": null,
+        "title": "Causing a collision"
+      },
+      {
+        "ref": "Penalties, Forcing a driver off the track",
+        "parent_ref": null,
+        "title": "Forcing a driver off the track"
+      },
+      {
+        "ref": "Penalties, All wheels not fitted at the 5-minute signal",
+        "parent_ref": null,
+        "title": "All wheels not fitted at the 5-minute signal"
+      },
+      {
+        "ref": "Penalties, Jump start / Incorrect Starting Location",
+        "parent_ref": null,
+        "title": "Jump start / Incorrect Starting Location"
+      },
+      {
+        "ref": "Penalties, Entering the pit lane during the formation laps",
+        "parent_ref": null,
+        "title": "Entering the pit lane during the formation laps"
+      }
+    ]
+  }
+]
