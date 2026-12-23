@@ -46,12 +46,15 @@ ISC_ARTICLE_FIRST = re.compile(
 PLAIN = re.compile(rf"(?:{ART_WORD}\s*)?{ARTICLE}")
 
 
-# `ARTICLE B4: TITLE` and `B1.6.2 Title` in 2026; `34) TITLE` and `34.14 Text` until 2025
+# `ARTICLE B4: TITLE` and `B1.6.2 Title` in 2026; `34) TITLE` and `34.14 Text` until 2025, except
+# issue 3 of 2022, which is written like those of 2026 without the letter
 _HEADINGS = {
     F1_REGULATIONS: re.compile(
         r"(?:ARTICLE\s+([A-F]\d+)\s*:|([A-F]\d+(?:\.\d+){1,2})(?=\s|$))\s*(.*)"
     ),
-    F1_SPORTING_REGULATIONS: re.compile(r"(?:(\d+)\s*\)|(\d+\.\d+)(?=\s|$))\s*(.*)"),
+    F1_SPORTING_REGULATIONS: re.compile(
+        r"(?:(?:ARTICLE\s+(?=\d+\s*:))?(\d+)\s*[):]|(\d+(?:\.\d+){1,2})(?=\s|$))\s*(.*)"
+    ),
 }
 
 

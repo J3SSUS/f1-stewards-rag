@@ -178,6 +178,75 @@ def test_a_skipped_number_is_noted():
     assert notes == ["p1: gap between 1.1 and 1.3"]
 
 
+def test_numbers_of_the_next_section_take_the_title_they_are_under():
+    """Section B, issue 04: `B3.4.1` to `B3.4.3` twice, first under `B3.3`."""
+    first = [(43, "**ARTICLE B3: CARS**"), (43, "*B3.3* Covering"), (43, "*B3.4.1* No cover")]
+    first += [(43, "*B3.4.2* Not permitted:"), (92, "a. covers")]
+    then = [(43, "*B3.4* Sealing"), (43, "*B3.4.1* Standard"), (43, "*B3.4.2* Alternative")]
+    articles, notes = tree(NEW, page(*first, *then))
+    assert list(articles) == [
+        *("B3", "B3.3", "B3.3.1", "B3.3.2", "B3.3.2a"),
+        *("B3.4", "B3.4.1", "B3.4.2"),
+    ]
+    assert articles["B3.3.2"].parent_ref == "B3.3"
+    assert sum("under another title" in note for note in notes) == 2
+    articles, _ = tree(NEW, page(*first))  # without the title of B3.4 it may be a missing title
+    assert "B3.4.1" in articles and "B3.3.1" not in articles
+
+
+def test_issue_3_of_2022_is_written_like_those_of_2026():
+    articles, _ = tree(
+        OLD,
+        page(
+            (71, "**ARTICLE 1: GENERAL PRINCIPLES 4**"),  # the contents
+            (99, "Regulatory framework"),
+            (71, "**APPENDIX 1: ENTRY FORM**"),
+        ),
+        page((71, "**ARTICLE 1: GENERAL PRINCIPLES**"), number=2),
+        page(
+            (71, "**ARTICLE 3: WORLD CHAMPIONSHIP**"),
+            (71, "**3.4 Applications**"),
+            10,
+            (71, "*3.4.2* The entry fees:"),
+            (123, "a. The winner"),
+            number=3,
+        ),
+    )
+    assert {ref: (a.parent_ref, a.title) for ref, a in articles.items()} == {
+        "1": (None, "GENERAL PRINCIPLES"),
+        "3": (None, "WORLD CHAMPIONSHIP"),
+        "3.4": ("3", "Applications"),
+        "3.4.2": ("3.4", None),
+        "3.4.2a": ("3.4.2", None),
+    }
+
+
+def test_headings_written_in_another_way():
+    articles, notes = tree(
+        OLD,
+        page(
+            (71, "**39) SCRUTINEERING**"),
+            (71, "*39. 1* Cars are checked."),
+            (77, "**40 PRE-RACE PARC FERME**"),  # no parenthesis, and a little indented
+            (77, "*40.1* Each Competitor"),
+            (71, "*40.2* Each car"),
+            (71, "**2 WHEELS ONLY**"),
+        ),
+    )
+    assert list(articles) == ["39", "39.1", "40", "40.1", "40.2"]
+    assert articles["40"].title == "PRE-RACE PARC FERME"
+    assert articles["40.2"].text == "Each car\n2 WHEELS ONLY" and len(notes) == 1
+
+
+def test_the_letter_i_after_the_numerals_of_h():
+    letters = [(99, f"{letter}) x") for letter in "abcdefgh"]
+    rows = [(71, "**1) TYRES**"), (71, "*1.1* Sets"), *letters]
+    rows += [(128, "i) one"), (128, "ii) two"), (107, "i) From"), (128, "i) three"), (104, "j) y")]
+    articles, notes = tree(OLD, page(*rows))
+    assert list(articles)[-6:] == ["1.1h", "1.1h.i", "1.1h.ii", "1.1i", "1.1i.i", "1.1j"]
+    assert notes == []
+
+
 def test_a_document_without_headings_is_an_error():
     with pytest.raises(ValueError):
         tree(OLD, page((71, "Nothing here")))

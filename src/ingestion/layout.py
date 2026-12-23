@@ -41,6 +41,7 @@ _HYPHENS = str.maketrans({"\u2010": "-", "\u2011": "-", "\u00ad": None})
 _BULLETS = str.maketrans({"\uf0a7": "•", "\uf0b7": "•", "▪": "•", "\uf02d": "−"})
 # a page can start with an article: `B#.#.#`, `#.#`, `#)`, `a)`, `ii.` are never headers
 _MARKER = re.compile(r"[a-f]?#(?:\.#)+[a-z)]*|#[.)]|[a-z]{1,4}[.)]")
+_SPACE_BEFORE = re.compile(r"(?<=\w) (?=[,;.](?:\s|$))")  # left by a struck-out word: `TPC , cars`
 _BROKEN_WORD = re.compile(r"(?<=\w)([-/])\n(?=\w)")
 
 
@@ -140,7 +141,8 @@ def _text(row: list[dict]) -> str:
         if previous and char["x0"] - previous["x1"] > 0.25 * char["size"]:
             parts.append(" ")
         parts.append(char["text"])
-    return " ".join(clean("".join(parts)).split())
+    text = " ".join(clean("".join(parts)).split())
+    return _SPACE_BEFORE.sub("", text)
 
 
 def _segments(row: list[dict]) -> list[list[dict]]:

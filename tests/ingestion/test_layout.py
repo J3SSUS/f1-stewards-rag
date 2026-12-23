@@ -5,7 +5,16 @@ from functools import cache
 
 import pytest
 
-from src.ingestion.layout import Line, _is_bold_file, _repair_fonts, clean, join, read, read_boxes
+from src.ingestion.layout import (
+    Line,
+    _is_bold_file,
+    _repair_fonts,
+    _text,
+    clean,
+    join,
+    read,
+    read_boxes,
+)
 from tests.ingestion.regulations_corpus import FIXTURES, by_id, fixture_layout
 
 WIDTH, HEIGHT = 595, 842
@@ -200,6 +209,11 @@ def test_the_boxes_of_a_table_are_those_of_its_black_rules():
         [["Causing a", "collision"], ["10s Penalty"]],
         [["Pit Stops"]],
     ]
+
+
+def test_the_space_left_by_a_struck_out_word_goes():
+    chars = [{"text": c, "x0": i * 5, "x1": i * 5 + 5, "size": 10} for i, c in enumerate("a , b .")]
+    assert _text(chars) == "a, b."
 
 
 def char(text, width, font="AAAAAE+Aptos"):

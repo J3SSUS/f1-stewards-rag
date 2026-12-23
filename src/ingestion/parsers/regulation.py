@@ -13,6 +13,9 @@ Sections of 2026 (`ARTICLE B1:`, `B1.6`, `B1.6.2`, `a.`, `i.`). Both go through 
 - The table of contents and the appendices give no article. The notes that say which committee
   looks after an article are not part of its text.
 
+- Articles numbered like the next section (`B3.4.1` to `B3.4.3` under `B3.3`, before the title of
+  `B3.4`: a misprint of Section B, issue 04) take the number of the title they are under.
+
 Skipped numbers and doubtful lines are not guessed: they go to `notes`, for the report.
 """
 
@@ -23,7 +26,7 @@ from dataclasses import dataclass, field, replace
 from src.common import refs
 from src.ingestion.layout import Layout, Line, join
 
-MARGIN = 4  # points around the left margin where a heading can start
+MARGIN = 8  # points around the left margin where a heading can start
 INDENT = 6  # points to the right of a marker where its text starts, at least
 STRAY = 15  # points a letter can be away from the column of the letters
 PARAGRAPH = 1.55  # line pitch, in font sizes, from which a line opens a new paragraph
@@ -33,7 +36,10 @@ _MARKER = re.compile(r"([a-z]|[ivx]+)[.)](?:\s+|$)")
 _LETTERS = list("abcdefghijklmnopqrstuvwxyz")
 _ROMANS = "i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii xix xx".split()
 _APPENDIX = re.compile(r"APPENDIX\s+[A-F]?\d+\b")
+_SPACED = re.compile(r"^(\d+\.) (?=\d+ )")  # `5. 4 The distance`, in issue 3 of 2024
+_BARE = re.compile(r"(\d+) ([A-Z][A-Z -]+)$")  # `40 PRE-SPRINT AND PRE-RACE PARC FERME`
 _ENDS_IN_PAGE = re.compile(r"\s\d{1,3}$")
+_FIRST = re.compile(r"ARTICLE\s+[A-F]?1\s*:")
 _NOTE = re.compile(r"(?:Advisory Committee|Governance)\s*:")
 
 
@@ -84,14 +90,19 @@ def body(layout: Layout) -> list[Line]:
     pages: dict[int, list[Line]] = {}
     for line in layout.lines:
         pages.setdefault(line.page, []).append(line)
+    lines = [line for page in pages.values() if not _is_contents(page) for line in page]
+    # contents with few numbers in a page (issue 3 of 2022): `ARTICLE 1:` comes twice, and between
+    # the two there is no `1.1`
+    starts = [i for i, line in enumerate(lines) if line.bold and _FIRST.match(line.text)][:2]
+    if len(starts) == 2:
+        between = lines[slice(*starts)]
+        if not any(line.bold and re.match(r"[A-F]?1\.1\b", line.text) for line in between):
+            lines = lines[starts[1] :]
     result = []
-    for lines in pages.values():
-        if _is_contents(lines):
-            continue
-        for line in lines:
-            if line.bold and _APPENDIX.match(line.text):
-                return result
-            result.append(line)
+    for line in lines:
+        if line.bold and _APPENDIX.match(line.text):
+            break
+        result.append(line)
     return result
 
 
@@ -109,6 +120,10 @@ def _same_paragraph(previous: Line, line: Line) -> bool:
     return line.page == previous.page and 0 <= line.top - previous.top <= PARAGRAPH * line.size
 
 
+def _heading(code: str, line: Line) -> tuple[str, str] | None:
+    return refs.f1_heading(code, _SPACED.sub(r"\1", line.text) if line.bold else line.text)
+
+
 class _Reader:
     def __init__(self, code: str, margin: float, letters: float):
         self.code, self.margin, self.letters = code, margin, letters
@@ -116,6 +131,8 @@ class _Reader:
         self.open: list[_Open] = []  # the article, its letter and its numeral
         self.notes: list[str] = []
         self.previous: tuple[int, ...] = ()
+        self.ahead: Counter[tuple[int, ...]] = Counter()  # the headings not read yet
+        self.misprint = False
 
     def start(self, ref: str, parent_ref: str | None, line: Line, rest: str) -> None:
         article = _Open(ref, parent_ref, line.page, line.x0)
@@ -125,11 +142,18 @@ class _Reader:
         self.open.append(article)
 
     def heading(self, line: Line) -> bool:
-        found = refs.f1_heading(self.code, line.text)
+        found = _heading(self.code, line)
+        bare = _BARE.match(line.text) if line.all_bold and self.previous else None
+        if bare and int(bare[1]) == self.previous[0] + 1 and "ARTICLE" not in line.text:
+            found = bare[1], bare[2]
         if not found or not line.bold or abs(line.x0 - self.margin) > MARGIN:
             return False
         ref, rest = found
         number = _number(ref)
+        self.ahead[number] -= 1
+        if printed := self._under_the_title(number):
+            self.notes.append(f"p{line.page}: {ref} is under another title, read as {printed}")
+            ref, number = printed, _number(printed)
         if number <= self.previous:
             self.notes.append(f"p{line.page}: {ref} after a higher number, read as text")
             return False
@@ -145,6 +169,19 @@ class _Reader:
             self.start(ref, _parent(ref), line, rest)
         return True
 
+    def _under_the_title(self, number: tuple[int, ...]) -> str | None:
+        """The reference that a misprinted number should have, or None if it is right."""
+        before = self.previous
+        if len(number) != 3:
+            self.misprint = False
+        elif len(before) == 2:
+            following = (before[0], before[1] + 1)
+            self.misprint = number == (*following, 1) and self.ahead[following] > 0
+        if not self.misprint:
+            return None
+        letter = self.done[-1].ref.rstrip("0123456789.abcdefghijklmnopqrstuvwxyz")
+        return letter + ".".join(map(str, (before[0], before[1], number[2])))
+
     def _next(self, number: tuple[int, ...]) -> bool:
         before = self.previous
         if len(number) > len(before):
@@ -159,7 +196,15 @@ class _Reader:
         article, letter, numeral = (*self.open, None, None)[:3]
         if numeral and line.x0 > numeral.x0 + INDENT:
             return False  # a third level
-        if letter and line.x0 > letter.x0 + INDENT and marker in _ROMANS:
+        # `h)` with its numerals i) to vii), then the letter `i)`: a little indented in 2024
+        letter_i = (
+            letter
+            and marker == "i"
+            and article.last == "h"
+            and letter.last
+            and abs(line.x0 - self.letters) <= STRAY
+        )
+        if letter and line.x0 > letter.x0 + INDENT and marker in _ROMANS and not letter_i:
             parent, order, ref = letter, _ROMANS, f"{letter.ref}.{marker}"
         elif abs(line.x0 - self.letters) <= STRAY and marker in _LETTERS:
             parent, order, ref = article, _LETTERS, f"{article.ref}{marker}"
@@ -190,10 +235,9 @@ class _Reader:
         self.open[-1].lines.append(line)
 
 
-def _split_title(code: str, article: _Open) -> None:
+def _split_title(titled: tuple[int, ...], article: _Open) -> None:
     """Move the title from the lines of an article to `title`."""
     level = len(_number(article.ref)) if article.ref[-1].isdigit() else 0
-    titled = {refs.F1_REGULATIONS: (1, 2, 3), refs.F1_SPORTING_REGULATIONS: (1,)}[code]
     if level not in titled or not article.lines:
         return
     first = [article.lines[0]]
@@ -211,18 +255,21 @@ def _split_title(code: str, article: _Open) -> None:
 def parse(layout: Layout, code: str) -> Parsed:
     """The articles of an issue, in the order of the document. Raises ValueError without any."""
     lines = _without_notes(body(layout))
-    headings = [li for li in lines if li.bold and refs.f1_heading(code, li.text)]
+    headings = [li for li in lines if li.bold and _heading(code, li)]
     if not headings:
         raise ValueError("No article heading found")
     letters = Counter(line.x0 for line in lines if re.match(r"[a-h][.)]\s", line.text))
-    margin = min(line.x0 for line in headings)
+    margin = Counter(line.x0 for line in headings).most_common(1)[0][0]
+    # the levels with a title: all, or only the first one in the format of `34)` and `34.14`
+    titled = (1, 2, 3) if any(li.text.startswith("ARTICLE") for li in headings) else (1,)
     reader = _Reader(code, margin, letters.most_common(1)[0][0] if letters else margin + 28)
+    reader.ahead.update(_number(_heading(code, line)[0]) for line in headings)
     for line in lines:
         if not reader.heading(line) and not reader.marker(line):
             reader.text(line)
     articles = []
     for article in reader.done:
-        _split_title(code, article)
+        _split_title(titled, article)
         text = join(article.lines) or article.title
         if not text:
             text = ""  # `23.7 a) At each Competition`: only its children have text
