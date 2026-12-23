@@ -172,14 +172,6 @@ class _Reader:
         (self.letter or self.article).lines.append(line)
 
 
-def _above(ref: str) -> str | None:
-    """The reference one level above, or None for a whole article."""
-    if ref.endswith(")"):
-        return ref.rpartition(" ")[0]
-    start, _, number = ref.rpartition(" ")
-    return f"{start} {number.rpartition('.')[0]}" if "." in number else None
-
-
 def _split_title(article: _Open, has_children: bool) -> tuple[str | None, list[Line]]:
     """The title of an article and the rest of its lines."""
     if not article.lines:
@@ -234,9 +226,9 @@ def parse(layout: Layout, section: str) -> Parsed:
     if len(known) != len(reader.done):
         raise ValueError("An article appears twice")
     for opened in reader.done:
-        above = _above(opened.ref)
+        above = refs.parent(refs.ISC, opened.ref)
         while above and above not in known:
-            above = _above(above)
+            above = refs.parent(refs.ISC, above)
         opened.parent_ref = above
     parents = {opened.parent_ref for opened in reader.done}
     articles = []

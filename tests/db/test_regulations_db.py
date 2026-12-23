@@ -155,13 +155,8 @@ def test_a_new_issue_closes_the_previous_one(schema, tmp_path):
     assert [end for (end,) in ends] == [date(2026, 2, 28), date(2026, 5, 31), None]
 
 
-def test_a_parser_fix_moves_the_versions_and_frees_their_citations(schema, insert, tmp_path):
-    noise = TEXTS | {"02": TEXTS["02"] | {"B1.1": "same noise"}}
-    report, _ = load(schema, tmp_path, texts=noise)
-    assert report.changed_back == [
-        {"code": "F1_REGULATIONS", "ref": "B1.1", "same_text_from": ["2026 01", "2026 03"]}
-    ]
-    event = insert("events", season=2026, name="Monaco Grand Prix")
+def test_a_parser_fix_moves_the_versions_and_their_citations(schema, insert, tmp_path):
+    event = insert("events", season=2026, name="Monaco Grand Prix", event_date="2026-03-15")
     doc = insert(
         "source_documents", event_id=event, kind="decision", title="Doc 1", url="u", sha256="s"
     )
@@ -173,23 +168,23 @@ def test_a_parser_fix_moves_the_versions_and_frees_their_citations(schema, inser
         decision="x",
         penalty_type="other",
     )
-    for text in ("same noise", "old"):
-        (article,) = schema.execute(
-            "select article_id from articles where text = %s", (text,)
-        ).fetchone()
-        insert(
-            "decision_citations",
-            decision_id=decision,
-            code=refs.F1_REGULATIONS,
-            ref=text,
-            article_id=article,
-            resolution="exact",
-        )
-    report, _ = load(schema, tmp_path)
+    for ref in ("B1.1", "B1.2"):
+        insert("decision_citations", decision_id=decision, code=refs.F1_REGULATIONS, ref=ref)
+    links = """select c.ref, a.text, c.resolution from decision_citations c
+               join articles a using (article_id) order by c.ref"""
+
+    noise = TEXTS | {"02": TEXTS["02"] | {"B1.1": "same noise"}}
+    report, _ = load(schema, tmp_path, texts=noise)
+    assert report.changed_back == [
+        {"code": "F1_REGULATIONS", "ref": "B1.1", "same_text_from": ["2026 01", "2026 03"]}
+    ]
+    assert schema.execute(links).fetchall() == [
+        ("B1.1", "same noise", "exact"),
+        ("B1.2", "new", "exact"),
+    ]
+    report, _ = load(schema, tmp_path)  # deletes the version that B1.1 was linked to
     assert versions(schema) == EXPECTED and report.changed_back == []
-    assert schema.execute(
-        "select ref, article_id is null, resolution from decision_citations order by ref"
-    ).fetchall() == [("old", False, "exact"), ("same noise", True, "unresolved")]
+    assert schema.execute(links).fetchall() == [("B1.1", "same", "exact"), ("B1.2", "new", "exact")]
 
 
 def test_the_filters_choose_the_issues_and_not_their_dates(schema, tmp_path):
@@ -212,6 +207,51 @@ def test_a_code_edition_without_a_date_is_reported(schema, tmp_path, monkeypatch
     assert report.failed[0]["error"].startswith("date: ")
     report, _ = load(schema, tmp_path, texts={"01": {"Article 1": "x"}})
     assert (report.issues[0]["issue_no"], report.failed) == ("2026-06-26", [])
+
+
+def test_the_run_links_citations_with_the_edition_that_is_only_compared(schema, insert, tmp_path):
+    """Appendix L 2021 is downloaded, compared with 2022 and not stored."""
+    ref = "Appendix L, Chapter IV, Article 2"
+    texts = {"01": {ref: "same"}, "02": {ref: "same"}}
+
+    class OnlyTheAppendix(FakeFetcher):
+        def page(self, path):
+            editions = [
+                item(
+                    "Appendix L - Conduct – 2021", "15.12.21", "iss_01_publie_le_15_december_2021"
+                ),
+                item("Appendix L - Conduct – 2022", "07.12.22", "iss_02_publie_le_7_decembre_2022"),
+            ]
+            return page(*editions) if path == "/isc" else page()
+
+    event = insert("events", season=2022, name="Monaco Grand Prix", event_date="2022-05-29")
+    doc = insert(
+        "source_documents", event_id=event, kind="decision", title="Doc 1", url="u", sha256="s"
+    )
+    decision = insert(
+        "decisions",
+        doc_id=doc,
+        event_id=event,
+        doc_number=1,
+        decision="x",
+        penalty_type="other",
+    )
+    insert("decision_citations", decision_id=decision, code=refs.ISC, ref=ref)
+    fetcher = OnlyTheAppendix([], texts)
+    pipeline = Pipeline(
+        schema,
+        fetcher,
+        report_dir=tmp_path,
+        read_issue=lambda content, code, section_: IssueText(
+            "raw", "clean", [Article(ref, None, None, texts[content.decode()][ref], 1)], 0, []
+        ),
+        workers=lambda: ThreadPoolExecutor(1),
+    )
+    report = pipeline.regulations(SOURCES, [2022], root=tmp_path)
+    assert sorted(fetcher.downloads) == ["01", "02"] and report.failed == []
+    assert [issue["issue"] for issue in report.issues] == ["ISC Appendix L 2022"]
+    assert schema.execute("select season from regulation_issues").fetchall() == [(2022,)]
+    assert report.citations["exact"] == 1 and report.not_compared == []
 
 
 @pytest.fixture(autouse=True)

@@ -16,7 +16,8 @@ cache and stores their article versions, one transaction per issue. Every issue 
 run, from the cache, so a parser fix only needs the same command again. With `--dry-run` it prints
 the issues with their dates in force, downloads no PDF and needs no database.
 
-Every other run writes one `ingestion_runs` row and a report in
+Every other run ends by linking each citation to the article version in force on its event date
+(`resolve.py`), and writes one `ingestion_runs` row and a report in
 `data/reports/run-<run_id>.json`. They connect with `DATABASE_URL` and refuse the URLs of
 `rag_reader` and `rag_writer`.
 """
@@ -66,6 +67,7 @@ from src.ingestion.regulation_sources import (
     load_sources,
     select,
 )
+from src.ingestion.resolve import resolve_citations
 from src.ingestion.text import first_page_text, normalise, pdf_text
 
 REPORT_DIR = ROOT / "data" / "reports"
@@ -87,6 +89,9 @@ class Report:
     unread_reviews: list[dict] = field(default_factory=list)
     unresolved_links: list[dict] = field(default_factory=list)
     to_download: list[dict] = field(default_factory=list)  # --dry-run only
+    citations: dict[str, int] = field(default_factory=dict)  # by resolution, the whole database
+    unresolved_citations: list[dict] = field(default_factory=list)
+    not_compared: list[str] = field(default_factory=list)  # appendices without a year before
     # regulations only
     issues: list[dict] = field(default_factory=list)
     left_out: list[dict] = field(default_factory=list)
@@ -115,6 +120,7 @@ class Pipeline:
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
     reconnect: Callable[[], object] | None = None  # a new connection when the old one dropped
     read_issue: Callable[[bytes, str, str | None], IssueText] = read_issue
+    regulations_dir: Path | None = None  # the cache of regulations; from the config if empty
     # a PDF takes seconds to parse, and each one is independent
     workers: Callable[[], Executor] = lambda: ProcessPoolExecutor(max_workers=4)
 
@@ -206,6 +212,10 @@ class Pipeline:
             self.conn = self.reconnect()
         store.fill_link_targets(self.conn)
         self._outcomes()
+        resolved = resolve_citations(self.conn, self._earlier_edition)
+        self.report.citations = resolved.counts
+        self.report.unresolved_citations = resolved.unresolved
+        self.report.not_compared = resolved.not_compared
         if self.matcher:
             self.report.unmatched_events = [
                 {"season": s, "event": n} for s, n in self.matcher.unmatched
@@ -217,6 +227,15 @@ class Pipeline:
         )
         self.report.write(self.report_dir)
         return self.report
+
+    def _earlier_edition(self, section: str, season: int) -> list | None:
+        """The articles of an edition that is only compared, from the cache: Appendix L 2021."""
+        directory = self.regulations_dir or ROOT / load_sources().cache_dir
+        issue = Issue(refs.ISC, section, season, "", "https://www.fia.com/any.pdf")
+        found = sorted(issue_path(directory, issue).parent.glob("*.pdf"))
+        if not found:
+            return None
+        return self.read_issue(found[-1].read_bytes(), refs.ISC, section).articles
 
     def _close_failed(self) -> None:
         """Close an interrupted run: a dropped connection is opened again to record it."""
@@ -396,6 +415,7 @@ class Pipeline:
         season: int | None = None,
         root: Path = ROOT,
     ) -> Report:
+        self.regulations_dir = root / sources.cache_dir
         self._start("backfill", date(min(seasons), 1, 1), date(max(seasons), 12, 31))
         try:
             download = code in (None, refs.ISC)  # the Code has its dates only inside its PDFs
@@ -408,6 +428,9 @@ class Pipeline:
                 and code in (None, issue.code)
                 and season in (None, issue.season)
             ]
+            for issue in selection.issues:  # Appendix L 2021, for the end of the run
+                if issue.compare_only and code in (None, issue.code):
+                    self._issue_pdf(issue, issue_path(root / sources.cache_dir, issue))
             with self.workers() as workers:
                 parsing: list[tuple[Issue, bytes, Future]] = []
                 try:
@@ -438,7 +461,7 @@ class Pipeline:
         except Exception as error:  # noqa: BLE001 - retried by the next run
             self._fail(issue, issue.season, None, f"download: {error}")
             return None
-        if issue.effective_from is None:
+        if issue.effective_from is None and not issue.compare_only:
             self._fail(issue, issue.season, None, "date: no application date on the first page")
             return None
         return content
@@ -544,6 +567,12 @@ def print_issues(
             print(f"  - {left.title}: {left.reason}")
 
 
+def print_citations(report: Report) -> None:
+    print("citations: " + ", ".join(f"{n} {name}" for name, n in report.citations.items()))
+    if report.not_compared:
+        print(f"  no earlier edition to compare: {', '.join(report.not_compared)}")
+
+
 def check_url(url: str, settings: Settings) -> None:
     """Refuse the connection strings of the API roles: ingestion writes with the admin role."""
     api_urls = {
@@ -615,12 +644,15 @@ def main(argv: list[str] | None = None) -> int:
             f"{report.failed_docs} failed, {sum(len(i['warnings']) for i in report.issues)} "
             f"warnings, {len(report.changed_back)} articles changed and changed back"
         )
+        print_citations(report)
         return 0
     print(
         f"run {report.run_id}: {report.new_docs} new, {report.failed_docs} failed, "
         f"{len(report.skipped_titles)} skipped, {len(report.unmatched_events)} unmatched events, "
         f"{len(report.unread_reviews)} unread reviews, {len(report.to_download)} to download"
     )
+    if report.citations:  # --dry-run resolves nothing
+        print_citations(report)
     return 0
 
 
