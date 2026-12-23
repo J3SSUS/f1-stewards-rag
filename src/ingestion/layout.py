@@ -1,0 +1,222 @@
+"""Regulation PDF to clean lines of text, with `pdfplumber` (spec 03, step 7).
+
+`pypdf`, used for the decisions, returns struck-out wording as if it were in force and mixes the
+columns. Here each page goes through these steps:
+
+1. Characters with a thin filled bar or a line across their middle are dropped: that is how the
+   FIA marks repealed text. An underline or a table border runs lower and does not count.
+2. Page headers and footers are dropped: text near the top or bottom edge that repeats, numbers
+   aside, on many pages.
+3. For the Code and its appendices, only the right half is kept: the English column.
+4. Broken ligatures, hyphens and bullets get one spelling, so that the same article has the same
+   hash in two issues made with different tools.
+
+A line keeps its position, size and weight: the parsers tell a heading from a cross-reference with
+them. `join` turns lines into the text of an article.
+"""
+
+import re
+import unicodedata
+from collections import Counter
+from dataclasses import dataclass
+from io import BytesIO
+
+import pdfplumber
+
+BAR_HEIGHT = 2.5  # points; a thicker rectangle is a box or a highlight
+MIDDLE = (0.2, 0.72)  # where a strike crosses a character, from its top (0) to its bottom (1)
+EDGE = 0.1  # share of the page height, at the top and at the bottom, where headers live
+SAME_LINE = 3  # points between the baselines of two characters of one line
+SEGMENT_GAP = 12  # points; a wider gap separates two pieces of a header
+
+_LIGATURE = re.compile(r"(?<=[A-Za-z])[=`](?=[A-Za-z])")  # `o`icial`, `O=icial`: Section B issue 08
+_HYPHENS = str.maketrans({"\u2010": "-", "\u2011": "-", "\u00ad": None})
+_BULLETS = str.maketrans({"\uf0a7": "•", "\uf0b7": "•", "▪": "•"})
+# a page can start with an article: `B#.#.#`, `#.#`, `#)`, `a)`, `ii.` are never headers
+_MARKER = re.compile(r"[a-f]?#(?:\.#)+[a-z)]*|#[.)]|[a-z]{1,4}[.)]")
+_BROKEN_WORD = re.compile(r"(?<=\w)([-/])\n(?=\w)")
+
+
+@dataclass(frozen=True)
+class Line:
+    page: int  # from 1
+    top: float
+    x0: float
+    x1: float
+    size: float  # of most of its characters
+    bold: bool  # its first word is bold
+    text: str
+
+
+@dataclass(frozen=True)
+class Layout:
+    lines: list[Line]
+    struck: int  # characters dropped as struck out
+    headers: list[str]  # header and footer texts dropped, numbers as `#`; for the report
+
+
+def clean(text: str) -> str:
+    """One spelling per character. The same NFKC as `text.normalise`, plus the broken `ff`."""
+    text = unicodedata.normalize("NFKC", text.translate(_HYPHENS).translate(_BULLETS))
+    return _LIGATURE.sub("ff", text)
+
+
+def join(lines: list[Line]) -> str:
+    """The text of some lines, one per row. A word cut at its hyphen or slash is put together."""
+    return _BROKEN_WORD.sub(r"\1", "\n".join(line.text for line in lines))
+
+
+def _struck(page) -> list[dict]:
+    """The visible characters of a page that have a bar across their middle."""
+    bars = [
+        (shape["x0"], shape["x1"], (shape["top"] + shape["bottom"]) / 2)
+        for shape in (*page.rects, *page.lines, *page.curves)
+        if shape["bottom"] - shape["top"] <= BAR_HEIGHT and shape["x1"] - shape["x0"] > 1
+    ]
+    if not bars:
+        return []
+    found = []
+    for char in page.chars:
+        height, width = char["bottom"] - char["top"], char["x1"] - char["x0"]
+        for x0, x1, y in bars:
+            covered = min(x1, char["x1"]) - max(x0, char["x0"])
+            if (
+                covered > 0.5 * width
+                and MIDDLE[0] * height <= y - char["top"] <= MIDDLE[1] * height
+            ):
+                found.append(char)
+                break
+    return found
+
+
+def _rows(chars: list[dict]) -> list[list[dict]]:
+    """Characters grouped in lines, from top to bottom, each one from left to right."""
+    rows: list[list[dict]] = []
+    for char in sorted(chars, key=lambda c: c["bottom"]):
+        if rows and char["bottom"] - rows[-1][-1]["bottom"] <= SAME_LINE:
+            rows[-1].append(char)
+        else:
+            rows.append([char])
+    return [sorted(row, key=lambda c: c["x0"]) for row in _with_superscripts(rows)]
+
+
+def _with_superscripts(rows: list[list[dict]]) -> list[list[dict]]:
+    """The `th` of `16th` sits higher than its line: put it back when it is smaller than the text
+    of the line below and at its height."""
+    result: list[list[dict]] = []
+    for row in rows:
+        if result:
+            above = result[-1]
+            top, bottom = min(c["top"] for c in above), max(c["bottom"] for c in above)
+            line_top, size = min(c["top"] for c in row), max(c["size"] for c in row)
+            if max(c["size"] for c in above) < 0.8 * size and bottom - line_top > 0.5 * (
+                bottom - top
+            ):
+                row = result.pop() + row
+        result.append(row)
+    return result
+
+
+def _text(row: list[dict]) -> str:
+    """The text of a line. A wide gap without a space character is a space too."""
+    parts = []
+    for previous, char in zip([None, *row], row, strict=False):
+        if previous and char["x0"] - previous["x1"] > 0.25 * char["size"]:
+            parts.append(" ")
+        parts.append(char["text"])
+    return " ".join(clean("".join(parts)).split())
+
+
+def _segments(row: list[dict]) -> list[list[dict]]:
+    """A line cut at its wide gaps: a page number is apart from the text at the same height."""
+    segments = [[row[0]]]
+    for char in row[1:]:
+        if not char["text"].strip():
+            continue
+        if char["x0"] - segments[-1][-1]["x1"] > SEGMENT_GAP:
+            segments.append([])
+        segments[-1].append(char)
+    return segments
+
+
+def _key(segment: list[dict]) -> str:
+    """A header without what changes between pages: numbers, accents and capitals."""
+    text = unicodedata.normalize("NFKD", _text(segment)).encode("ascii", "ignore").decode()
+    return re.sub(r"\d+", "#", re.sub(r"\s+", "", text)).lower()
+
+
+def _headers(pages: list[tuple[float, list[dict]]]) -> tuple[set[int], list[str]]:
+    """The ids of the header and footer characters, and their texts."""
+    found: list[tuple[str, int, list[dict]]] = []
+    for number, (height, chars) in enumerate(pages):
+        for inside in (
+            lambda c, h=height: c["bottom"] <= EDGE * h,
+            lambda c, h=height: c["top"] >= (1 - EDGE) * h,
+        ):
+            for row in _rows([c for c in chars if inside(c)]):
+                found += [(_key(segment), number, segment) for segment in _segments(row)]
+    on_pages = Counter(key for key, _ in {(key, number) for key, number, _ in found})
+    needed = max(3, 0.2 * len(pages))
+    repeated = {
+        key
+        for key, count in on_pages.items()
+        if key and count >= needed and not _MARKER.fullmatch(key)
+    }
+    dropped = {id(char) for key, _, segment in found if key in repeated for char in segment}
+    return dropped, sorted(repeated)
+
+
+def _gutter(pages: list[list[dict]], width: float) -> float:
+    """The x between the two columns: the middle of the widest band around the centre of the page
+    with the fewest characters. The columns are not always cut at the centre itself."""
+    first = int(width / 2) - 25
+    crossed = [0] * 50
+    for chars in pages:
+        for char in chars:
+            if char["text"].strip():
+                for x in range(
+                    max(0, int(char["x0"]) - first), min(50, int(char["x1"]) - first + 1)
+                ):
+                    crossed[x] += 1
+    limit = min(crossed) + 0.02 * max(crossed)
+    best = run = (0, 0)
+    for x, count in enumerate(crossed):
+        run = (run[0], x + 1) if count <= limit else (x + 1, x + 1)
+        best = max(best, run, key=lambda r: r[1] - r[0])
+    return first + (best[0] + best[1]) / 2
+
+
+def read(content: bytes, english_column: bool = False) -> Layout:
+    """The clean lines of a PDF, in reading order."""
+    pages: list[tuple[float, list[dict]]] = []
+    struck, width = 0, 0.0
+    with pdfplumber.open(BytesIO(content)) as pdf:
+        for page in pdf.pages:
+            gone = _struck(page)
+            struck += sum(bool(char["text"].strip()) for char in gone)
+            ids = {id(char) for char in gone}
+            pages.append((page.height, [c for c in page.chars if id(c) not in ids]))
+            width = page.width
+            page.close()
+    dropped, headers = _headers(pages)
+    left = _gutter([chars for _, chars in pages], width) if english_column else 0
+    lines = []
+    for number, (_, chars) in enumerate(pages, start=1):
+        kept = [c for c in chars if id(c) not in dropped and (c["x0"] + c["x1"]) / 2 > left]
+        for row in _rows(kept):
+            while row and not row[0]["text"].strip():
+                row = row[1:]
+            if not row:
+                continue
+            lines.append(
+                Line(
+                    page=number,
+                    top=round(row[0]["top"], 1),
+                    x0=round(row[0]["x0"], 1),
+                    x1=round(row[-1]["x1"], 1),
+                    size=Counter(round(c["size"], 1) for c in row).most_common(1)[0][0],
+                    bold="bold" in row[0]["fontname"].lower(),
+                    text=_text(row),
+                )
+            )
+    return Layout(lines, struck, headers)
