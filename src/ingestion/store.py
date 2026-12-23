@@ -7,13 +7,19 @@
   turns a published row of the same event and number into `recalled`, keeping its file data.
 - `fill_link_targets` and `store_outcomes` run at the end of every run. Both write only the rows
   whose value changes, so a second run over the same window changes nothing.
+- `store_issue` writes one regulation issue: its document, its dates in force and the article
+  versions it opens, extends or closes (`versions.compare`). Loading it again changes nothing.
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime, time
 
+from src.common import refs
 from src.ingestion.fia_site import ListedDocument
 from src.ingestion.parsers.decision import Car
+from src.ingestion.parsers.issue import IssueText
+from src.ingestion.regulation_sources import Issue
+from src.ingestion.versions import Changes, Version, compare
 
 
 @dataclass
@@ -237,3 +243,132 @@ def store_outcomes(conn, status: dict[int, tuple[str, int | None]]) -> int:
             (list(status),),
         ).rowcount
     return changed
+
+
+# --- regulations --------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class StoredIssue:
+    new_document: bool
+    changes: Changes
+
+
+def _issue_document(conn, issue: Issue, sha256: str, fetched_at: datetime, text: IssueText):
+    """The id of the document of an issue, and whether it is new."""
+    row = conn.execute(
+        "select doc_id from source_documents where url = %s and sha256 = %s", (issue.url, sha256)
+    ).fetchone()
+    if row:
+        conn.execute(
+            """update source_documents set raw_text = %s, norm_text = %s
+               where doc_id = %s and (raw_text, norm_text) is distinct from (%s, %s)""",
+            (text.raw, text.norm, row[0], text.raw, text.norm),
+        )
+        return row[0], False
+    kind = "guidelines" if issue.code == refs.GUIDELINES else "regulation"
+    published = issue.published_on and datetime.combine(issue.published_on, time(), UTC)
+    (doc_id,) = conn.execute(
+        """insert into source_documents (kind, title, url, sha256, published_at, fetched_at,
+               raw_text, norm_text)
+           values (%s, %s, %s, %s, %s, %s, %s, %s) returning doc_id""",
+        (kind, issue.title, issue.url, sha256, published, fetched_at, text.raw, text.norm),
+    ).fetchone()
+    return doc_id, True
+
+
+def _issue_row(conn, doc_id: int, issue: Issue) -> int:
+    key = (issue.code, issue.section, issue.season, issue.issue_no)
+    values = (doc_id, issue.effective_from, issue.effective_to)
+    row = conn.execute(
+        """select issue_id from regulation_issues
+           where code = %s and section is not distinct from %s and season = %s and issue_no = %s""",
+        key,
+    ).fetchone()
+    if row is None:
+        return conn.execute(
+            """insert into regulation_issues (code, section, season, issue_no, doc_id,
+                   effective_from, effective_to)
+               values (%s, %s, %s, %s, %s, %s, %s) returning issue_id""",
+            key + values,
+        ).fetchone()[0]
+    conn.execute(
+        """update regulation_issues set doc_id = %s, effective_from = %s, effective_to = %s
+           where issue_id = %s and (doc_id, effective_from, effective_to)
+               is distinct from (%s, %s, %s::date)""",
+        (*values, row[0], *values),
+    )
+    return row[0]
+
+
+def _delete_articles(conn, article_ids: list[int]) -> None:
+    """The citations of a deleted version are resolved again at the end of the run."""
+    conn.execute(
+        """update decision_citations set article_id = null, resolution = 'unresolved'
+           where article_id = any(%s)""",
+        (article_ids,),
+    )
+    conn.execute("delete from articles where article_id = any(%s)", (article_ids,))
+
+
+def store_issue(
+    conn, issue: Issue, sha256: str, fetched_at: datetime, text: IssueText
+) -> StoredIssue:
+    """Write one issue and its article versions, in one transaction."""
+    with conn.transaction():
+        doc_id, new_document = _issue_document(conn, issue, sha256, fetched_at, text)
+        issue_id = _issue_row(conn, doc_id, issue)
+        order = [
+            row[0]
+            for row in conn.execute(
+                """select issue_id from regulation_issues
+                   where code = %s and section is not distinct from %s order by effective_from""",
+                (issue.code, issue.section),
+            )
+        ]
+        position = {id_: i for i, id_ in enumerate(order)}
+        stored = [
+            Version(ref, parent, title, body, position[first], position[last], article_id)
+            for article_id, ref, parent, title, body, first, last in conn.execute(
+                """select article_id, ref, parent_ref, title, text, valid_from_issue,
+                          valid_to_issue
+                   from articles where valid_from_issue = any(%s)""",
+                (order,),
+            )
+        ]
+        changes = compare(stored, position[issue_id], text.articles)
+        if changes.delete:
+            _delete_articles(conn, [v.article_id for v in changes.delete])
+        with conn.cursor() as cursor:
+            # an update frees or takes a first issue only of its own article, never of another
+            cursor.executemany(
+                """update articles set parent_ref = %s, title = %s, text = %s, text_sha256 = %s,
+                       valid_from_issue = %s, valid_to_issue = %s where article_id = %s""",
+                [
+                    (v.parent_ref, v.title, v.text, v.sha256, order[v.first], order[v.last])
+                    + (v.article_id,)
+                    for v in changes.update
+                ],
+            )
+            cursor.executemany(
+                """insert into articles (code, ref, parent_ref, title, text, text_sha256,
+                       valid_from_issue, valid_to_issue)
+                   values (%s, %s, %s, %s, %s, %s, %s, %s)""",
+                [
+                    (issue.code, v.ref, v.parent_ref, v.title, v.text, v.sha256)
+                    + (order[v.first], order[v.last])
+                    for v in changes.insert
+                ],
+            )
+    return StoredIssue(new_document, changes)
+
+
+def changed_back(conn) -> list[dict]:
+    """Articles that change and later return to an earlier text: often struck-out text that was
+    not detected in one issue."""
+    rows = conn.execute(
+        """select a.code, a.ref, array_agg(i.season || ' ' || i.issue_no order by i.effective_from)
+           from articles a join regulation_issues i on i.issue_id = a.valid_from_issue
+           group by a.code, a.ref, a.text_sha256 having count(*) > 1 order by 1, 2"""
+    )
+    return [{"code": code, "ref": ref, "same_text_from": issues} for code, ref, issues in rows]

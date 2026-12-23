@@ -151,9 +151,9 @@ def _segments(row: list[dict]) -> list[list[dict]]:
     return segments
 
 
-def _key(segment: list[dict]) -> str:
+def header_key(text: str) -> str:
     """A header without what changes between pages: numbers, accents and capitals."""
-    text = unicodedata.normalize("NFKD", _text(segment)).encode("ascii", "ignore").decode()
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     return re.sub(r"\d+", "#", re.sub(r"\s+", "", text)).lower()
 
 
@@ -166,7 +166,9 @@ def _headers(pages: list[tuple[float, list[dict]]]) -> tuple[set[int], list[str]
             lambda c, h=height: c["top"] >= (1 - EDGE) * h,
         ):
             for row in _rows([c for c in chars if inside(c)]):
-                found += [(_key(segment), number, segment) for segment in _segments(row)]
+                found += [
+                    (header_key(_text(segment)), number, segment) for segment in _segments(row)
+                ]
     on_pages = Counter(key for key, _ in {(key, number) for key, number, _ in found})
     needed = max(3, 0.2 * len(pages))
     repeated = {

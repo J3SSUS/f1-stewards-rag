@@ -306,6 +306,6 @@ def test_the_dry_run_filters_by_code_and_season(tmp_path, capsys):
 
 
 def test_regulations_checks_its_arguments_before_any_request():
-    for argv in (["regulations"], ["regulations", "--dry-run", "--season", "2019"]):
+    for argv in (["--season", "2019"], ["--dry-run", "--season", "2019"], ["--code", "X"]):
         with pytest.raises(SystemExit):
-            main(argv)
+            main(["regulations", *argv])
