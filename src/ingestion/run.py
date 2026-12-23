@@ -208,6 +208,15 @@ class Pipeline:
         ).fetchone()
 
     def _finish(self, status: str = "succeeded") -> Report:
+        """End a run. Every step can be repeated, so a dropped connection is opened again once."""
+        try:
+            return self._end(status)
+        except psycopg.Error:
+            if not self.conn.closed or self.reconnect is None:
+                raise
+            return self._end(status)
+
+    def _end(self, status: str) -> Report:
         if self.conn.closed and self.reconnect is not None:
             self.conn = self.reconnect()
         store.fill_link_targets(self.conn)

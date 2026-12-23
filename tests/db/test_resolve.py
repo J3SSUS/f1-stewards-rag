@@ -2,6 +2,7 @@
 
 from datetime import date
 
+import psycopg
 import pytest
 
 from src.common import refs
@@ -172,3 +173,30 @@ def test_backfill_and_reparse_end_with_the_same_links(schema, stored, tmp_path):
     assert report.citations == {"exact": 1, "parent": 0, "uncertain": 0, "unresolved": 0}
     report = Pipeline(schema, report_dir=tmp_path).reparse()
     assert schema.execute(LINKS).fetchall() == links and report.unresolved_citations == []
+
+
+def test_a_connection_dropped_while_resolving_is_opened_again(
+    schema, empty_db_url, stored, tmp_path, monkeypatch
+):
+    stored(F1, "B", date(2026, 1, 1), None, {"B1.6.2": "p", "B1.6.2a": "x"})
+    run(schema, tmp_path)
+    schema.execute("update decision_citations set article_id = null, resolution = 'unresolved'")
+    dropped = []
+
+    def drop_once(conn, earlier):
+        if not dropped:
+            dropped.append(True)
+            conn.close()
+        return resolve_citations(conn, earlier)
+
+    monkeypatch.setattr("src.ingestion.run.resolve_citations", drop_once)
+
+    def connect():
+        return psycopg.connect(empty_db_url, autocommit=True)
+
+    pipeline = Pipeline(connect(), report_dir=tmp_path, reconnect=connect)
+    report = pipeline.reparse()
+    pipeline.conn.close()
+    assert dropped and report.citations["exact"] == 1
+    query = "select status from ingestion_runs where run_id = %s"
+    assert schema.execute(query, (report.run_id,)).fetchone() == ("succeeded",)
