@@ -11,12 +11,22 @@ The third line has the titles of the ancestors and its own; the last one, the op
 parent. Both come from the versions in force when this version started, so a later change of an
 ancestor does not change the header, and an unchanged article keeps its chunk and its vector.
 For the same reason there is a start date and no end date.
+
+Header of a decision:
+
+    Stewards' decision, Austrian Grand Prix 2023, Race
+    Penalty: 5 second time penalty
+    Outcome: in force
+
+The penalty is written from the normalised columns, not copied from `Decision`. Cars, drivers and
+cited articles are not in the header: they are filters.
 """
 
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
 from src.common import refs
 
@@ -26,6 +36,38 @@ CODE_NAMES = {
     refs.ISC: "International Sporting Code",
     refs.GUIDELINES: "FIA Stewards' Guidelines",
 }
+
+# With and without `penalty_value`: some documents do not state the seconds or the places
+PENALTY_NAMES = {
+    "time_penalty": ("{} second time penalty", "time penalty"),
+    "drive_through": (None, "drive-through penalty"),
+    "stop_and_go": ("{} second stop-and-go penalty", "stop-and-go penalty"),
+    "grid_drop": ("{} place grid drop", "grid drop"),
+    "pit_lane_start": (None, "pit lane start"),
+    "fine": ("{} euro fine", "fine"),
+    "reprimand": (None, "reprimand"),
+    "warning": (None, "warning"),
+    "disqualification": (None, "disqualification"),
+    "lap_time_deleted": (None, "lap time deleted"),
+    "no_further_action": (None, "no further action"),
+    "other": (None, None),  # permissions, schedule changes and one-off penalties: says nothing
+}
+
+
+@dataclass(frozen=True)
+class Decision:
+    decision_id: int
+    season: int
+    event: str
+    session: str | None
+    fact: str | None
+    reason: str | None
+    decision: str
+    penalty_type: str
+    penalty_value: Decimal | None
+    penalty_points: int | None
+    penalty_suspended: bool
+    outcome_status: str
 
 
 @dataclass(frozen=True)
@@ -110,3 +152,27 @@ def cut_at_word(text: str, limit: int) -> str:
 
 def _one_line(text: str) -> str:
     return " ".join(text.split())
+
+
+def decision_header(decision: Decision) -> str:
+    source = f"Stewards' decision, {decision.event} {decision.season}"
+    if decision.session:
+        source += f", {decision.session}"
+    lines = [source]
+    if penalty := _penalty(decision):
+        lines.append(f"Penalty: {penalty}")
+    lines.append(f"Outcome: {decision.outcome_status.replace('_', ' ')}")
+    return "\n".join(lines)
+
+
+def _penalty(decision: Decision) -> str:
+    with_value, name = PENALTY_NAMES[decision.penalty_type]
+    if with_value and decision.penalty_value is not None:
+        name = with_value.format(f"{decision.penalty_value.normalize():,f}")
+    parts = [name] if name else []
+    if decision.penalty_suspended:
+        # The columns do not say how much: often only a part of a fine is suspended
+        parts.append("suspended in full or in part")
+    if points := decision.penalty_points:
+        parts.append(f"{points} penalty point{'s' if points > 1 else ''}")
+    return ", ".join(parts)

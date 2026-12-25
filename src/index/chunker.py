@@ -1,8 +1,9 @@
-"""Cut the text of an article version into chunks (spec 04).
+"""The text of the chunks of an article version or a decision (spec 04).
 
-A text up to the limit is one chunk. A longer one is cut only after a line that ends a sentence or
-a list item (`.` or `;`), as close to the limit as possible, without overlap. Joining the parts
-with a line break gives back the stored text.
+A decision is always one chunk: `decision_text`. For an article, a text up to the limit is one
+chunk, and a longer one is cut only after a line that ends a sentence or a list item (`.` or `;`),
+as close to the limit as possible, without overlap. Joining the parts with a line break gives back
+the stored text.
 
 The lines are those of the PDF, so a line can end in a full stop in the middle of a sentence:
 "for part of a Competition (e.g." or "in process ii." followed by "above". `_ends_sentence` leaves
@@ -11,6 +12,8 @@ those out.
 
 import re
 
+from src.index.headers import Decision
+
 ABBREVIATIONS = frozenset(
     "e.g. i.e. art. arts. no. nos. ch. chap. cpt. app. para. paras. cf. vs. approx. fig.".split()
 )
@@ -18,6 +21,12 @@ ABBREVIATIONS = frozenset(
 LONE_MARKER = re.compile(r"(?:[a-zA-Z]|[ivx]+|\d+(?:\.\d+)*)\.")
 # The start of a list item in lower case: "b. ", "iv) ", or the bullet "o"
 LOWER_CASE_ITEM = re.compile(r"(?:(?:[a-z]|[ivx]+)[.)]|o)(?:\s|$)")
+
+
+def decision_text(decision: Decision) -> str:
+    """`Fact` and `Reason`, one per line, with `Decision` in place of a missing `Reason`."""
+    lines = [decision.fact, decision.reason or decision.decision]
+    return "\n".join(line for line in lines if line)
 
 
 def _ends_sentence(line: str, following: str) -> bool:
