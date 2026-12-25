@@ -70,6 +70,12 @@ def read_chunks(conn) -> list[StoredChunk]:
     return [StoredChunk(chunk_id, Chunk(*values)) for chunk_id, *values in rows]
 
 
+def read_pending(conn, model: str) -> list[StoredChunk]:
+    """The stored chunks still to embed with `model`, in the order they were written."""
+    missing = without_vector(conn, model)
+    return [row for row in read_chunks(conn) if row.chunk_id in missing]
+
+
 def without_vector(conn, model: str) -> set[int]:
     """The stored chunks that `model` has not embedded yet."""
     rows = conn.execute(

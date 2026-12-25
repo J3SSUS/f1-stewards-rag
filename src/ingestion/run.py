@@ -589,7 +589,9 @@ def check_url(url: str, settings: Settings) -> None:
         for value in (settings.rag_reader_database_url, settings.rag_writer_database_url)
         if value
     }
-    if url in api_urls or conninfo_to_dict(url).get("user") in API_ROLES:
+    # The Supabase pooler expects the user as <role>.<project-ref>
+    user = str(conninfo_to_dict(url).get("user", "")).split(".")[0]
+    if url in api_urls or user in API_ROLES:
         raise SystemExit("DATABASE_URL is a rag_reader or rag_writer URL: use the admin URL.")
 
 

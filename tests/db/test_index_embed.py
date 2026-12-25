@@ -23,8 +23,7 @@ def stored(schema, insert, article):
 
 
 def _pending(conn):
-    missing = store.without_vector(conn, CONFIG.model)
-    return [row for row in store.read_chunks(conn) if row.chunk_id in missing]
+    return store.read_pending(conn, CONFIG.model)
 
 
 def test_every_chunk_gets_its_own_vector(schema, stored):
