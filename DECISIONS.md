@@ -93,3 +93,11 @@ Evidence in `docs/e1_findings.md`.
 - 2026-12-22 · The manual check of E4.6 covers about 100 articles (10 per season of the F1 regulations and 10 per other kind of document) plus automatic checks on every issue (replaces 10 articles per issue): with more than 40 issues, the original check was over 400 articles by hand.
 - 2026-12-22 · `text_sha256` of an article ignores all whitespace (replaces "runs of whitespace reduced to one space"): 148 of the 2,457 changes between versions of the first full load were only spaces, most of them left by struck-out text, and each one opened a false version.
 - 2026-12-22 · A reference that starts with a section letter (`B1.8.4a`) always has the code `F1_REGULATIONS`, even when the document says "Sporting Regulations": those regulations never had section letters, and two decisions of 2026 use the old name.
+
+## 2026-12-24 · Chunks and embeddings (spec 04)
+
+- 2026-12-24 · The context header of an article carries the date its version came into force, not its issue range (replaces "issue range" in the header): the range grows with every issue, and an unchanged article must keep its chunk and embedding. The end date is filtered in SQL.
+- 2026-12-24 · The header of an article also carries the titles of its ancestors and the opening text of its parent, cut to about 200 characters, both from the versions in force when its own version started: many sub-articles mean nothing alone ("Disqualification from the results."), and a later change of the parent must not change the chunk of the child.
+- 2026-12-24 · The chunk of a decision is `Fact` + `Reason`, plus `Decision` when there is no `Reason` (extends "`Fact` + `Reason`"): 498 of 1,847 decisions have no `Reason`, and some of them explain themselves in `Decision`.
+- 2026-12-24 · Embedding shortlist for E7.4: `text-embedding-3-small`, `voyage-4` and `Qwen3-Embedding-0.6B`. Criteria: English retrieval quality, at most 2,000 dimensions so that a normal HNSW index works, cost, and an API for the queries of the demo. The third is the open one, and still needs a host that serves it.
+- 2026-12-24 · Building the index does not check `llm_enabled` (exception to "every paid model call"): it is a local command run by the owner, and the switch protects the public demo. The command prints the estimated tokens and cost, and calls the API only with `--yes`.
