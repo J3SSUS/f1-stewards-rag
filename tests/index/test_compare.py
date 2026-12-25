@@ -16,7 +16,7 @@ def test_equal_chunks_are_no_change():
     chunks = [ARTICLE, SECOND_PART, DECISION]
     changes = compare(chunks, _stored(*chunks))
     assert not changes
-    assert changes.unchanged == 3
+    assert len(changes.unchanged) == 3
 
 
 def test_a_new_chunk_is_added():
@@ -36,4 +36,4 @@ def test_a_part_that_no_longer_exists_is_deleted():
     stored = _stored(ARTICLE, SECOND_PART)
     changes = compare([ARTICLE], stored)
     assert changes.deleted == [stored[1]]
-    assert changes.unchanged == 1
+    assert changes.unchanged == [stored[0]]

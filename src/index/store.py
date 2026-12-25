@@ -32,7 +32,7 @@ class Changes:
     new: list[Chunk] = field(default_factory=list)
     changed: list[tuple[StoredChunk, Chunk]] = field(default_factory=list)
     deleted: list[StoredChunk] = field(default_factory=list)
-    unchanged: int = 0
+    unchanged: list[StoredChunk] = field(default_factory=list)
 
     def __bool__(self) -> bool:
         return bool(self.new or self.changed or self.deleted)
@@ -70,6 +70,17 @@ def read_chunks(conn) -> list[StoredChunk]:
     return [StoredChunk(chunk_id, Chunk(*values)) for chunk_id, *values in rows]
 
 
+def without_vector(conn, model: str) -> set[int]:
+    """The stored chunks that `model` has not embedded yet."""
+    rows = conn.execute(
+        """select chunk_id from chunks c
+           where chunking = %s and not exists (
+               select from chunk_embeddings e where e.chunk_id = c.chunk_id and e.model = %s)""",
+        (CHUNKING, model),
+    )
+    return {chunk_id for (chunk_id,) in rows}
+
+
 def compare(computed: Iterable[Chunk], stored: Iterable[StoredChunk]) -> Changes:
     left = {_key(row.chunk): row for row in stored}
     changes = Changes()
@@ -78,7 +89,7 @@ def compare(computed: Iterable[Chunk], stored: Iterable[StoredChunk]) -> Changes
         if old is None:
             changes.new.append(chunk)
         elif old.chunk == chunk:
-            changes.unchanged += 1
+            changes.unchanged.append(old)
         else:
             changes.changed.append((old, chunk))
     changes.deleted = list(left.values())
@@ -108,3 +119,12 @@ def write_chunks(conn, changes: Changes) -> None:
                     for c in new
                 ],
             )
+
+
+def write_vectors(conn, model: str, vectors: list[tuple[int, list[float]]]) -> None:
+    """Store the vectors of one batch of chunks, all or none."""
+    with conn.transaction(), conn.cursor() as cursor:
+        cursor.executemany(
+            "insert into chunk_embeddings (chunk_id, model, embedding) values (%s, %s, %s)",
+            [(chunk_id, model, str(vector)) for chunk_id, vector in vectors],
+        )

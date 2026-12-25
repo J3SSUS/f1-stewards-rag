@@ -84,7 +84,7 @@ def test_a_second_build_changes_nothing(schema, build, embed, corpus):
     before = _snapshot(schema)
     changes = build()
     assert not changes
-    assert changes.unchanged == 5
+    assert len(changes.unchanged) == 5
     assert _snapshot(schema) == before
 
 
