@@ -11,8 +11,17 @@ those out.
 """
 
 import re
+from collections.abc import Iterable
+from dataclasses import dataclass
 
-from src.index.headers import Decision
+from src.index.config import IndexConfig
+from src.index.headers import (
+    ArticleVersion,
+    ArticleVersions,
+    Decision,
+    article_header,
+    decision_header,
+)
 
 ABBREVIATIONS = frozenset(
     "e.g. i.e. art. arts. no. nos. ch. chap. cpt. app. para. paras. cf. vs. approx. fig.".split()
@@ -21,6 +30,36 @@ ABBREVIATIONS = frozenset(
 LONE_MARKER = re.compile(r"(?:[a-zA-Z]|[ivx]+|\d+(?:\.\d+)*)\.")
 # The start of a list item in lower case: "b. ", "iv) ", or the bullet "o"
 LOWER_CASE_ITEM = re.compile(r"(?:(?:[a-z]|[ivx]+)[.)]|o)(?:\s|$)")
+
+
+@dataclass(frozen=True)
+class Chunk:
+    """A `structure` chunk, with exactly one of `article_id` and `decision_id`."""
+
+    article_id: int | None
+    decision_id: int | None
+    chunk_index: int
+    context_header: str
+    text: str
+
+
+def build_chunks(
+    articles: Iterable[ArticleVersion], decisions: Iterable[Decision], config: IndexConfig
+) -> list[Chunk]:
+    """Every chunk that the index should have."""
+    articles = list(articles)
+    versions = ArticleVersions(articles)
+    chunks = []
+    for article in articles:
+        header = article_header(article, versions, config.max_parent_chars)
+        parts = split_text(article.text, config.max_article_chars)
+        chunks += [
+            Chunk(article.article_id, None, index, header, part) for index, part in enumerate(parts)
+        ]
+    for decision in decisions:
+        header = decision_header(decision)
+        chunks.append(Chunk(None, decision.decision_id, 0, header, decision_text(decision)))
+    return chunks
 
 
 def decision_text(decision: Decision) -> str:
