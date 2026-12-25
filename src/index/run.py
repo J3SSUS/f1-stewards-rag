@@ -1,6 +1,6 @@
 """Index commands (spec 04).
 
-    uv run python -m src.index.run build [--yes]
+    uv run python -m src.index.run build [--yes] [--limit 100]
     uv run python -m src.index.run search "unsafe release" [--by text] [--limit 5]
     uv run python -m src.index.run sizes
 
@@ -10,7 +10,8 @@ writes nothing (the session is read-only) and calls no API.
 
 With `--yes` it writes the differences and embeds every chunk without a vector for the active
 model, and saves a report in `data/reports/index-<date and time>.json`, also when it fails.
-Running it again continues where it stopped, and with nothing to do it calls no API.
+Running it again continues where it stopped, and with nothing to do it calls no API. `--limit`
+embeds only the first chunks, to try a small load first: every chunk is still written.
 
 It connects with `DATABASE_URL` and refuses the URLs of `rag_reader` and `rag_writer`.
 
@@ -75,6 +76,7 @@ class Report:
     unchanged: int = 0
     oversized: list[str] = field(default_factory=list)
     to_embed: int = 0
+    left: int = 0  # without a vector because of --limit
     estimated_tokens: int = 0
     estimated_usd: float = 0
     embedded: int = 0
@@ -90,16 +92,20 @@ class Report:
         return path
 
 
-def build(conn, plan: Plan, config: IndexConfig, client, report_dir: Path = REPORT_DIR) -> Report:
-    """Write the plan and embed what has no vector. The report is saved even if it fails."""
+def build(
+    conn,
+    plan: Plan,
+    config: IndexConfig,
+    client,
+    limit: int | None = None,
+    report_dir: Path = REPORT_DIR,
+) -> Report:
+    """Write the plan and embed what has no vector, or only the first `limit` chunks of it. The
+    report is saved even if it fails."""
     embedding, usage = config.embedding, Usage()
-    tokens = estimate_tokens(plan.to_embed)
     report = Report(
         model=embedding.model,
         started_at=datetime.now(UTC),
-        to_embed=len(plan.to_embed),
-        estimated_tokens=tokens,
-        estimated_usd=cost(tokens, embedding.usd_per_million_tokens),
         oversized=[label(chunk) for chunk in plan.oversized],
     )
 
@@ -116,6 +122,11 @@ def build(conn, plan: Plan, config: IndexConfig, client, report_dir: Path = REPO
         report.unchanged = len(changes.unchanged)
         if plan.to_embed:
             pending = store.read_pending(conn, embedding.model)
+            report.left = len(pending[limit:]) if limit else 0
+            pending = pending[:limit]
+            report.to_embed = len(pending)
+            report.estimated_tokens = estimate_tokens([row.chunk for row in pending])
+            report.estimated_usd = cost(report.estimated_tokens, embedding.usd_per_million_tokens)
             embed_chunks(conn, client, pending, embedding, usage, progress)
     except BaseException as error:  # also Ctrl-C: the batches so far are stored and paid
         report.error = f"{type(error).__name__}: {error}"
@@ -191,15 +202,23 @@ def run_search(query: str, by: str, limit: int, settings: Settings, config: Inde
     return 0
 
 
+def positive(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return number
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m src.index.run")
     commands = parser.add_subparsers(dest="command", required=True)
     build_command = commands.add_parser("build")
     build_command.add_argument("--yes", action="store_true", help="write and call the paid API")
+    build_command.add_argument("--limit", type=positive, help="embed only the first chunks")
     search_command = commands.add_parser("search")
     search_command.add_argument("query")
     search_command.add_argument("--by", choices=("vector", "text"), default="vector")
-    search_command.add_argument("--limit", type=int, default=5)
+    search_command.add_argument("--limit", type=positive, default=5)
     commands.add_parser("sizes")
     args = parser.parse_args(argv)
 
@@ -225,11 +244,13 @@ def main(argv: list[str] | None = None) -> int:
         if plan.to_embed:  # before writing anything
             settings.require("openai_api_key")
             client = new_client(settings.openai_api_key.get_secret_value())
-        report = build(conn, plan, config, client)
+        report = build(conn, plan, config, client, args.limit)
     print(
         f"{report.added:,} added, {len(report.changed):,} changed, {len(report.deleted):,} "
-        f"deleted, {report.embedded:,} embedded, {report.tokens:,} tokens, {report.usd:.4f} USD"
+        f"deleted, {report.embedded:,} embedded, {report.tokens:,} tokens, {report.usd:.6f} USD"
     )
+    if report.left:
+        print(f"{report.left:,} chunks still without a vector")
     return 0
 
 

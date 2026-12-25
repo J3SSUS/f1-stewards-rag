@@ -13,3 +13,9 @@ def test_the_urls_of_the_api_roles_are_refused(monkeypatch, arguments, user):
     monkeypatch.setattr(run, "connect", lambda url: pytest.fail("it connected"))
     with pytest.raises(SystemExit, match="use the admin URL"):
         run.main(arguments)
+
+
+@pytest.mark.parametrize("limit", ["0", "-1", "all"])
+def test_a_limit_below_one_is_refused(limit):
+    with pytest.raises(SystemExit):
+        run.main(["build", "--yes", "--limit", limit])

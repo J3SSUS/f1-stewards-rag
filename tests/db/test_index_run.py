@@ -124,3 +124,17 @@ def test_without_a_key_nothing_is_written(monkeypatch, schema, build, corpus, em
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
         build("--yes")
     assert _count(schema, "chunks") == 0
+
+
+def test_a_limited_build_writes_every_chunk_and_embeds_the_first_ones(
+    schema, build, corpus, client, reports, capsys
+):
+    assert build("--yes", "--limit", "1") == 0
+    assert (_count(schema, "chunks"), _count(schema, "chunk_embeddings")) == (2, 1)
+    assert "1 chunks still without a vector" in capsys.readouterr().out
+    (report,) = reports()
+    assert (report["to_embed"], report["left"], report["embedded"]) == (1, 1, 1)
+
+    assert build("--yes") == 0
+    assert _count(schema, "chunk_embeddings") == 2
+    assert [len(call) for call in client.calls] == [1, 1]
