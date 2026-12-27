@@ -39,7 +39,8 @@ def new_client(api_key: str, **options):
 
 
 def embedded_text(chunk: Chunk) -> str:
-    return f"{chunk.context_header}\n{chunk.text}"
+    """A `fixed` chunk has no header."""
+    return f"{chunk.context_header}\n{chunk.text}" if chunk.context_header else chunk.text
 
 
 def estimate_tokens(chunks: list[Chunk]) -> int:

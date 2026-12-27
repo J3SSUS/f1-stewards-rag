@@ -18,7 +18,7 @@ def test_the_llm_switch_starts_off_and_every_other_table_is_empty(schema):
         "select tablename from pg_tables where schemaname = 'public'"
         " and tablename not in ('app_settings', 'schema_migrations')"
     ).fetchall()
-    assert len(tables) == 15  # 16 in the data model, with app_settings
+    assert len(tables) == 16  # 17 in the data model, with app_settings
     for (table,) in tables:
         count = sql.SQL("select count(*) from {}").format(sql.Identifier(table))
         assert schema.execute(count).fetchone() == (0,), table
