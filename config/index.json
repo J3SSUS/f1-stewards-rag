@@ -1,0 +1,10 @@
+{
+  "embedding": {
+    "model": "text-embedding-3-small",
+    "dimensions": 1536,
+    "usd_per_million_tokens": 0.02,
+    "batch_size": 128
+  },
+  "max_article_chars": 2000,
+  "max_parent_chars": 200
+}

@@ -2,7 +2,7 @@
 
 How the data of the project is stored, why the tables have this shape and who can read or write each one. The exact definition is in [`supabase/migrations`](../supabase/migrations); this document explains it.
 
-The schema is applied to Supabase. It holds no FIA data yet: the ingestion (E3 and E4) will fill it.
+The schema is applied to Supabase. The ingestion (E3 and E4) has filled the documents, decisions and regulations; the index build (E5) has filled `chunks` and `chunk_embeddings`.
 
 ![Database schema](../diagrams/database-schema.svg)
 
@@ -89,7 +89,17 @@ The dates are in `regulation_issues`. `effective_to` is the last day in force, i
 | `chunks` | piece of searchable text | Comes from exactly one article or one decision |
 | `chunk_embeddings` | chunk and embedding model | Two models can live side by side and be compared |
 
-Each chunk has a `context_header`, such as the regulation and the title of the article, so that it makes sense on its own. `chunking` says how it was cut: `structure` follows the articles, and `fixed` uses a fixed size and serves the naive RAG baseline.
+`chunking` says how a chunk was cut: `structure` follows the articles, and `fixed` uses a fixed size and serves the naive RAG baseline. With `structure`:
+
+| | Article version | Decision |
+| --- | --- | --- |
+| Chunks | One, or several if the text is over 2,000 characters. `chunk_index` gives the reading order | Always one |
+| `text` | The stored text or a part of it, cut at the end of a sentence | `Fact` and `Reason`, or `Fact` and `Decision` when there is no `Reason` |
+| `context_header` | Code, start date, reference, titles of the ancestors, own title and opening text of the parent | Event, season, session, penalty and outcome |
+
+The header makes a chunk understandable on its own: "Disqualification from the results." says nothing without its parent. It has the start date of the version but not the end date, which moves with every new issue and would force the chunk to be rebuilt. To know whether an article is in force, filter by date in SQL.
+
+**A changed chunk is deleted and inserted again**, never updated. Its embeddings go with it, so a vector always belongs to the text that is stored. `chunk_id` can therefore change, and citations use the id of the article or the decision instead.
 
 There are two ways to search:
 
@@ -105,6 +115,8 @@ where model = 'text-embedding-3-small'
 order by embedding::vector(1536) <=> $1
 limit 10;
 ```
+
+With the default settings the index can miss the nearest chunks without any error, so the searches also run `set local hnsw.ef_search = 400`. The measurements are in [the index report](e5_index.md).
 
 Deleting an article or a decision also deletes its chunks and their embeddings.
 

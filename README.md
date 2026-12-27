@@ -2,7 +2,7 @@
 
 A question-answering system over the official documents that govern Formula 1: the sporting regulations, the International Sporting Code and the stewards' decisions of every event since 2022. Every answer will cite the exact article version or decision it rests on, and the system will say so when the documents do not cover a question.
 
-> **Status: early development.** The design, the source checks and the database schema are done. The ingestion, the index, the agent and the demo are not built yet.
+> **Status: early development.** The documents are loaded and indexed for search. The evaluation, the agent and the demo are not built yet.
 
 ![Architecture overview](diagrams/architecture-overview.svg)
 
@@ -25,7 +25,8 @@ An agent built with LangGraph chooses between hybrid search, SQL, precedents and
 - [x] Source checks: templates, article numbering, regulation PDFs and terms of use
 - [x] Database schema and access roles
 - [x] Ingestion of decisions and regulations
-- [ ] Index, baselines and evaluation sets
+- [x] Index: chunks, embeddings and full-text search
+- [ ] Baselines and evaluation sets
 - [ ] Agent and tools
 - [ ] API and public demo
 
@@ -33,7 +34,7 @@ One finding so far: the regulation PDFs keep repealed wording as struck-out text
 
 ## Run it locally
 
-The foundation, the database schema and the ingestion run today. They need [uv](https://docs.astral.sh/uv/) and, for MLflow and the database tests, Docker.
+The foundation, the database schema, the ingestion and the index run today. They need [uv](https://docs.astral.sh/uv/) and, for MLflow and the database tests, Docker.
 
 ```bash
 uv sync
@@ -75,6 +76,19 @@ uv run python -m src.ingestion.run regulations [--code ISC] [--season 2026] [--d
 
 `--dry-run` lists the issues and their dates in force without downloading a PDF. The PDFs are kept in `data/raw/regulations/` (never committed), so a second run downloads none. Figures, checks and known limits are in [the regulations report](docs/e4_regulations.md).
 
+### Index
+
+Every article version and decision becomes one or more chunks with a context header, embedded with `text-embedding-3-small`. Run it after `reparse` or `regulations`: it writes only what changed.
+
+```bash
+uv run python -m src.index.run build                    # what would change, and its cost
+uv run python -m src.index.run build --yes              # write and embed (needs OPENAI_API_KEY)
+uv run python -m src.index.run search "unsafe release" [--by text]
+uv run python -m src.index.run sizes                    # against the 500 MB of the free plan
+```
+
+The whole corpus is 8,938 chunks and cost 0.02 USD. Figures, checks and test queries are in [the index report](docs/e5_index.md).
+
 ### Database tests
 
 The database tests build the schema from scratch in a disposable Postgres, never in Supabase. Without it they are skipped.
@@ -92,6 +106,7 @@ uv run pytest
 - [Source checks](docs/e1_findings.md)
 - [Ingestion of decisions: figures and checks](docs/e3_ingestion.md)
 - [Ingestion of regulations: figures and checks](docs/e4_regulations.md)
+- [Index: figures, checks and test queries](docs/e5_index.md)
 
 ## Disclaimer
 
