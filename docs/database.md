@@ -2,7 +2,7 @@
 
 How the data of the project is stored, why the tables have this shape and who can read or write each one. The exact definition is in [`supabase/migrations`](../supabase/migrations); this document explains it.
 
-The schema is applied to Supabase. The ingestion (E3 and E4) has filled the documents, decisions and regulations; the index build (E5) fills `chunks` and `chunk_embeddings`.
+The schema is applied to Supabase. The ingestion (E3 and E4) has filled the documents, decisions and regulations; the index build (E5) has filled `chunks` and `chunk_embeddings`.
 
 ![Database schema](../diagrams/database-schema.svg)
 
@@ -115,6 +115,8 @@ where model = 'text-embedding-3-small'
 order by embedding::vector(1536) <=> $1
 limit 10;
 ```
+
+With the default settings the index can miss the nearest chunks without any error, so the searches also run `set local hnsw.ef_search = 400`. The measurements are in [the index report](e5_index.md).
 
 Deleting an article or a decision also deletes its chunks and their embeddings.
 

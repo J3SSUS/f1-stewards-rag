@@ -12,6 +12,11 @@ from psycopg.rows import class_row
 from src.index.config import EmbeddingConfig
 from src.index.store import CHUNKING
 
+# How many candidates the HNSW index keeps while it searches. With the default, 40, it missed all
+# of the 10 nearest chunks of a real question; with 400 it agrees with an exact search, in 4 ms.
+# With 800 the planner prefers to read the whole table.
+EF_SEARCH = 400
+
 
 @dataclass(frozen=True)
 class Result:
@@ -56,6 +61,7 @@ def by_vector(conn, vector: list[float], config: EmbeddingConfig, limit: int) ->
     with conn.transaction(), conn.cursor(row_factory=class_row(Result)) as cursor:
         # The index filters after it searches: go on until there are enough rows
         cursor.execute("set local hnsw.iterative_scan = strict_order")
+        cursor.execute(sql.SQL("set local hnsw.ef_search = {}").format(sql.Literal(EF_SEARCH)))
         return cursor.execute(
             vector_query(config), {"vector": str(vector), "limit": limit}
         ).fetchall()

@@ -50,6 +50,20 @@ def test_the_vector_search_finds_the_nearest_chunk(reader):
     assert len(search.by_vector(reader, UNSAFE_VECTOR, CONFIG, 1)) == 1
 
 
+def test_the_vector_search_widens_the_index_only_for_its_own_query(reader, monkeypatch):
+    seen = []
+    query = search.vector_query
+
+    def spy(config):
+        seen.append(reader.execute("select current_setting('hnsw.ef_search')").fetchone()[0])
+        return query(config)
+
+    monkeypatch.setattr(search, "vector_query", spy)
+    search.by_vector(reader, UNSAFE_VECTOR, CONFIG, 1)
+    assert seen == ["400"]
+    assert reader.execute("select current_setting('hnsw.ef_search')").fetchone()[0] == "40"
+
+
 def test_the_full_text_search_finds_other_forms_of_the_words(reader):
     results = search.by_text(reader, "unsafe release", 5)
     assert [result.text for result in results] == [UNSAFE]
