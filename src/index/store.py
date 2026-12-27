@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from psycopg.rows import class_row
 
 from src.index.chunker import Chunk
+from src.index.fixed import Issue
 from src.index.headers import ArticleVersion, Decision
 
 CHUNKING = "structure"
@@ -49,6 +50,26 @@ def read_articles(conn) -> list[ArticleVersion]:
                join regulation_issues last_issue on last_issue.issue_id = a.valid_to_issue
                order by a.article_id"""
         ).fetchall()
+
+
+def read_issues(conn) -> list[Issue]:
+    """Every regulation issue with the versions in force in it."""
+    versions = {article.article_id: article for article in read_articles(conn)}
+    rows = conn.execute(
+        """select issue.issue_id, array_agg(a.article_id)
+           from regulation_issues issue
+           join regulation_issues first_issue
+               on first_issue.code = issue.code
+               and first_issue.section is not distinct from issue.section
+               and first_issue.effective_from <= issue.effective_from
+           join articles a on a.valid_from_issue = first_issue.issue_id
+           join regulation_issues last_issue
+               on last_issue.issue_id = a.valid_to_issue
+               and last_issue.effective_from >= issue.effective_from
+           group by issue.issue_id
+           order by issue.issue_id"""
+    )
+    return [Issue(issue_id, tuple(versions[i] for i in sorted(ids))) for issue_id, ids in rows]
 
 
 def read_decisions(conn) -> list[Decision]:

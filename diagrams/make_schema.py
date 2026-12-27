@@ -106,16 +106,20 @@ TABLES = {
         PF chunk_id bigint
         PK model text
         - embedding vector"""),
-    "chunks": ("ret", COL[4], 320, "read", """
+    "chunks": ("ret", COL[4], 284, "read", """
         PK chunk_id bigint
         FK article_id bigint?
         FK decision_id bigint?
+        FK issue_id bigint?
         - chunking text
         - chunk_index int
         - context_header text
         - text text
         - tsv tsvector"""),
-    "article_crosswalk": ("core", COL[4], 620, "", """
+    "chunk_articles": ("ret", COL[4], 530, "read", """
+        PF chunk_id bigint
+        PF article_id bigint"""),
+    "article_crosswalk": ("core", COL[4], 640, "", """
         PF old_article_id bigint
         PF new_article_id bigint
         - relation text
@@ -272,9 +276,12 @@ relation(("decision_citations", "decision_id", "left"), dec, DEC, 1050)
 relation(("chunks", "decision_id", "left"), dec, DEC, (1428, TOP, 1050), optional=True)
 relation(("decision_citations", "article_id", "right"), art, ART, 1392, optional=True)
 relation(("chunks", "article_id", "left"), art, ART, 1392, optional=True)
+relation(("chunks", "issue_id", "left"), issue, ISSUE, (1410, TOP - 12, 1068), optional=True)
+relation(("chunk_articles", "article_id", "left"), art, ART, 1392)
 relation(("article_crosswalk", "old_article_id", "left"), art, ART, 1392)
 relation(("article_crosswalk", "new_article_id", "left"), art, ART, 1392)
 relation(("chunk_embeddings", "chunk_id", "right"), chunk, CHUNK, 1742)
+relation(("chunk_articles", "chunk_id", "right"), chunk, CHUNK, 1742)
 relation(("feedback", "trace_id", "left"), ("answer_traces", "trace_id", "right"), PAL["ops"][0], 350)
 
 for table in TABLES:

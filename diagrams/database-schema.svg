@@ -65,24 +65,33 @@
   <path d="M1099 404.0 H1050 V204.0 H1010" stroke="#5B3EAE" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
   <path d="M1110 399.0 L1099 404.0 L1110 409.0 M1110 404.0 h-11" stroke="#5B3EAE" stroke-width="1.6" fill="none"/>
   <path d="M1017 199.0 v10" stroke="#5B3EAE" stroke-width="1.6" fill="none"/>
-  <path d="M1449 404.0 H1428 V132 H1050 V204.0 H1010" stroke="#5B3EAE" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-dasharray="5 4"/>
-  <path d="M1460 399.0 L1449 404.0 L1460 409.0 M1460 404.0 h-11" stroke="#5B3EAE" stroke-width="1.6" fill="none"/>
+  <path d="M1449 368.0 H1428 V132 H1050 V204.0 H1010" stroke="#5B3EAE" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-dasharray="5 4"/>
+  <path d="M1460 363.0 L1449 368.0 L1460 373.0 M1460 368.0 h-11" stroke="#5B3EAE" stroke-width="1.6" fill="none"/>
   <path d="M1017 199.0 v10" stroke="#5B3EAE" stroke-width="1.6" fill="none"/>
   <path d="M1371 464.0 H1392 V614.0 H1360" stroke="#B4326B" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-dasharray="5 4"/>
   <path d="M1360 459.0 L1371 464.0 L1360 469.0 M1360 464.0 h11" stroke="#B4326B" stroke-width="1.6" fill="none"/>
   <path d="M1367 609.0 v10" stroke="#B4326B" stroke-width="1.6" fill="none"/>
-  <path d="M1449 384.0 H1392 V614.0 H1360" stroke="#B4326B" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-dasharray="5 4"/>
-  <path d="M1460 379.0 L1449 384.0 L1460 389.0 M1460 384.0 h-11" stroke="#B4326B" stroke-width="1.6" fill="none"/>
+  <path d="M1449 348.0 H1392 V614.0 H1360" stroke="#B4326B" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-dasharray="5 4"/>
+  <path d="M1460 343.0 L1449 348.0 L1460 353.0 M1460 348.0 h-11" stroke="#B4326B" stroke-width="1.6" fill="none"/>
   <path d="M1367 609.0 v10" stroke="#B4326B" stroke-width="1.6" fill="none"/>
-  <path d="M1449 664.0 H1392 V614.0 H1360" stroke="#B4326B" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
-  <path d="M1460 659.0 L1449 664.0 L1460 669.0 M1460 664.0 h-11" stroke="#B4326B" stroke-width="1.6" fill="none"/>
+  <path d="M1449 388.0 H1410 V120 H1068 V634.0 H1010" stroke="#0E7C86" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-dasharray="5 4"/>
+  <path d="M1460 383.0 L1449 388.0 L1460 393.0 M1460 388.0 h-11" stroke="#0E7C86" stroke-width="1.6" fill="none"/>
+  <path d="M1017 629.0 v10" stroke="#0E7C86" stroke-width="1.6" fill="none"/>
+  <path d="M1449 594.0 H1392 V614.0 H1360" stroke="#B4326B" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
+  <path d="M1460 589.0 L1449 594.0 L1460 599.0 M1460 594.0 h-11" stroke="#B4326B" stroke-width="1.6" fill="none"/>
   <path d="M1367 609.0 v10" stroke="#B4326B" stroke-width="1.6" fill="none"/>
   <path d="M1449 684.0 H1392 V614.0 H1360" stroke="#B4326B" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
   <path d="M1460 679.0 L1449 684.0 L1460 689.0 M1460 684.0 h-11" stroke="#B4326B" stroke-width="1.6" fill="none"/>
   <path d="M1367 609.0 v10" stroke="#B4326B" stroke-width="1.6" fill="none"/>
-  <path d="M1721 204.0 H1742 V364.0 H1710" stroke="#17834F" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
+  <path d="M1449 704.0 H1392 V614.0 H1360" stroke="#B4326B" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
+  <path d="M1460 699.0 L1449 704.0 L1460 709.0 M1460 704.0 h-11" stroke="#B4326B" stroke-width="1.6" fill="none"/>
+  <path d="M1367 609.0 v10" stroke="#B4326B" stroke-width="1.6" fill="none"/>
+  <path d="M1721 204.0 H1742 V328.0 H1710" stroke="#17834F" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
   <path d="M1710 199.0 L1721 204.0 L1710 209.0 M1710 204.0 h11" stroke="#17834F" stroke-width="1.6" fill="none"/>
-  <path d="M1717 359.0 v10" stroke="#17834F" stroke-width="1.6" fill="none"/>
+  <path d="M1717 323.0 v10" stroke="#17834F" stroke-width="1.6" fill="none"/>
+  <path d="M1721 574.0 H1742 V328.0 H1710" stroke="#17834F" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
+  <path d="M1710 569.0 L1721 574.0 L1710 579.0 M1710 574.0 h11" stroke="#17834F" stroke-width="1.6" fill="none"/>
+  <path d="M1717 323.0 v10" stroke="#17834F" stroke-width="1.6" fill="none"/>
   <path d="M399 954.0 H350 V934.0 H310" stroke="#41506A" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
   <path d="M410 949.0 L399 954.0 L410 959.0 M410 954.0 h-11" stroke="#41506A" stroke-width="1.6" fill="none"/>
   <path d="M317 929.0 v10" stroke="#41506A" stroke-width="1.6" fill="none"/>
@@ -304,51 +313,69 @@
   <text x="1700" y="228.0" class="ct" text-anchor="end">text</text>
   <text x="1508" y="248.0" class="cn">embedding</text>
   <text x="1700" y="248.0" class="ct" text-anchor="end">vector</text>
-  <rect x="1460" y="320" width="250" height="200" rx="8" fill="#fff" filter="url(#sh)"/>
-  <path d="M1460 352 V328 a8 8 0 0 1 8 -8 H1702 a8 8 0 0 1 8 8 V352 Z" fill="#EAF7F0"/>
-  <rect x="1460" y="320" width="250" height="200" rx="8" fill="none" stroke="#17834F" stroke-width="1.3"/>
-  <path d="M1460 352 H1710" stroke="#17834F" stroke-width="1.3"/>
-  <text x="1472" y="341" class="tn" fill="#17834F">chunks</text>
-  <rect x="1661.6" y="328" width="38.4" height="16" rx="8" fill="#17834F"/>
-  <text x="1680.8" y="339.5" class="bdg" text-anchor="middle">READ</text>
-  <text x="1470" y="368.0" class="key" fill="#17834F">PK</text>
-  <text x="1508" y="368.0" class="cn b">chunk_id</text>
-  <text x="1700" y="368.0" class="ct" text-anchor="end">bigint</text>
-  <text x="1470" y="388.0" class="key" fill="#98A2B3">FK</text>
-  <text x="1508" y="388.0" class="cn">article_id</text>
-  <text x="1700" y="388.0" class="ct" text-anchor="end">bigint?</text>
-  <text x="1470" y="408.0" class="key" fill="#98A2B3">FK</text>
-  <text x="1508" y="408.0" class="cn">decision_id</text>
-  <text x="1700" y="408.0" class="ct" text-anchor="end">bigint?</text>
-  <text x="1508" y="428.0" class="cn">chunking</text>
-  <text x="1700" y="428.0" class="ct" text-anchor="end">text</text>
-  <text x="1508" y="448.0" class="cn">chunk_index</text>
-  <text x="1700" y="448.0" class="ct" text-anchor="end">int</text>
-  <text x="1508" y="468.0" class="cn">context_header</text>
-  <text x="1700" y="468.0" class="ct" text-anchor="end">text</text>
-  <text x="1508" y="488.0" class="cn">text</text>
-  <text x="1700" y="488.0" class="ct" text-anchor="end">text</text>
-  <text x="1508" y="508.0" class="cn">tsv</text>
-  <text x="1700" y="508.0" class="ct" text-anchor="end">tsvector</text>
-  <rect x="1460" y="620" width="250" height="140" rx="8" fill="#fff" filter="url(#sh)"/>
-  <path d="M1460 652 V628 a8 8 0 0 1 8 -8 H1702 a8 8 0 0 1 8 8 V652 Z" fill="#EEF4FD"/>
-  <rect x="1460" y="620" width="250" height="140" rx="8" fill="none" stroke="#2463B0" stroke-width="1.3"/>
-  <path d="M1460 652 H1710" stroke="#2463B0" stroke-width="1.3"/>
-  <text x="1472" y="641" class="tn" fill="#2463B0">article_crosswalk</text>
-  <text x="1470" y="668.0" class="key" fill="#2463B0">PK</text>
-  <text x="1487" y="668.0" class="key" fill="#98A2B3">FK</text>
-  <text x="1508" y="668.0" class="cn b">old_article_id</text>
-  <text x="1700" y="668.0" class="ct" text-anchor="end">bigint</text>
+  <rect x="1460" y="284" width="250" height="220" rx="8" fill="#fff" filter="url(#sh)"/>
+  <path d="M1460 316 V292 a8 8 0 0 1 8 -8 H1702 a8 8 0 0 1 8 8 V316 Z" fill="#EAF7F0"/>
+  <rect x="1460" y="284" width="250" height="220" rx="8" fill="none" stroke="#17834F" stroke-width="1.3"/>
+  <path d="M1460 316 H1710" stroke="#17834F" stroke-width="1.3"/>
+  <text x="1472" y="305" class="tn" fill="#17834F">chunks</text>
+  <rect x="1661.6" y="292" width="38.4" height="16" rx="8" fill="#17834F"/>
+  <text x="1680.8" y="303.5" class="bdg" text-anchor="middle">READ</text>
+  <text x="1470" y="332.0" class="key" fill="#17834F">PK</text>
+  <text x="1508" y="332.0" class="cn b">chunk_id</text>
+  <text x="1700" y="332.0" class="ct" text-anchor="end">bigint</text>
+  <text x="1470" y="352.0" class="key" fill="#98A2B3">FK</text>
+  <text x="1508" y="352.0" class="cn">article_id</text>
+  <text x="1700" y="352.0" class="ct" text-anchor="end">bigint?</text>
+  <text x="1470" y="372.0" class="key" fill="#98A2B3">FK</text>
+  <text x="1508" y="372.0" class="cn">decision_id</text>
+  <text x="1700" y="372.0" class="ct" text-anchor="end">bigint?</text>
+  <text x="1470" y="392.0" class="key" fill="#98A2B3">FK</text>
+  <text x="1508" y="392.0" class="cn">issue_id</text>
+  <text x="1700" y="392.0" class="ct" text-anchor="end">bigint?</text>
+  <text x="1508" y="412.0" class="cn">chunking</text>
+  <text x="1700" y="412.0" class="ct" text-anchor="end">text</text>
+  <text x="1508" y="432.0" class="cn">chunk_index</text>
+  <text x="1700" y="432.0" class="ct" text-anchor="end">int</text>
+  <text x="1508" y="452.0" class="cn">context_header</text>
+  <text x="1700" y="452.0" class="ct" text-anchor="end">text</text>
+  <text x="1508" y="472.0" class="cn">text</text>
+  <text x="1700" y="472.0" class="ct" text-anchor="end">text</text>
+  <text x="1508" y="492.0" class="cn">tsv</text>
+  <text x="1700" y="492.0" class="ct" text-anchor="end">tsvector</text>
+  <rect x="1460" y="530" width="250" height="80" rx="8" fill="#fff" filter="url(#sh)"/>
+  <path d="M1460 562 V538 a8 8 0 0 1 8 -8 H1702 a8 8 0 0 1 8 8 V562 Z" fill="#EAF7F0"/>
+  <rect x="1460" y="530" width="250" height="80" rx="8" fill="none" stroke="#17834F" stroke-width="1.3"/>
+  <path d="M1460 562 H1710" stroke="#17834F" stroke-width="1.3"/>
+  <text x="1472" y="551" class="tn" fill="#17834F">chunk_articles</text>
+  <rect x="1661.6" y="538" width="38.4" height="16" rx="8" fill="#17834F"/>
+  <text x="1680.8" y="549.5" class="bdg" text-anchor="middle">READ</text>
+  <text x="1470" y="578.0" class="key" fill="#17834F">PK</text>
+  <text x="1487" y="578.0" class="key" fill="#98A2B3">FK</text>
+  <text x="1508" y="578.0" class="cn b">chunk_id</text>
+  <text x="1700" y="578.0" class="ct" text-anchor="end">bigint</text>
+  <text x="1470" y="598.0" class="key" fill="#17834F">PK</text>
+  <text x="1487" y="598.0" class="key" fill="#98A2B3">FK</text>
+  <text x="1508" y="598.0" class="cn b">article_id</text>
+  <text x="1700" y="598.0" class="ct" text-anchor="end">bigint</text>
+  <rect x="1460" y="640" width="250" height="140" rx="8" fill="#fff" filter="url(#sh)"/>
+  <path d="M1460 672 V648 a8 8 0 0 1 8 -8 H1702 a8 8 0 0 1 8 8 V672 Z" fill="#EEF4FD"/>
+  <rect x="1460" y="640" width="250" height="140" rx="8" fill="none" stroke="#2463B0" stroke-width="1.3"/>
+  <path d="M1460 672 H1710" stroke="#2463B0" stroke-width="1.3"/>
+  <text x="1472" y="661" class="tn" fill="#2463B0">article_crosswalk</text>
   <text x="1470" y="688.0" class="key" fill="#2463B0">PK</text>
   <text x="1487" y="688.0" class="key" fill="#98A2B3">FK</text>
-  <text x="1508" y="688.0" class="cn b">new_article_id</text>
+  <text x="1508" y="688.0" class="cn b">old_article_id</text>
   <text x="1700" y="688.0" class="ct" text-anchor="end">bigint</text>
-  <text x="1508" y="708.0" class="cn">relation</text>
-  <text x="1700" y="708.0" class="ct" text-anchor="end">text</text>
-  <text x="1508" y="728.0" class="cn">confidence</text>
-  <text x="1700" y="728.0" class="ct" text-anchor="end">real</text>
-  <text x="1508" y="748.0" class="cn">validated_by</text>
-  <text x="1700" y="748.0" class="ct" text-anchor="end">text?</text>
+  <text x="1470" y="708.0" class="key" fill="#2463B0">PK</text>
+  <text x="1487" y="708.0" class="key" fill="#98A2B3">FK</text>
+  <text x="1508" y="708.0" class="cn b">new_article_id</text>
+  <text x="1700" y="708.0" class="ct" text-anchor="end">bigint</text>
+  <text x="1508" y="728.0" class="cn">relation</text>
+  <text x="1700" y="728.0" class="ct" text-anchor="end">text</text>
+  <text x="1508" y="748.0" class="cn">confidence</text>
+  <text x="1700" y="748.0" class="ct" text-anchor="end">real</text>
+  <text x="1508" y="768.0" class="cn">validated_by</text>
+  <text x="1700" y="768.0" class="ct" text-anchor="end">text?</text>
   <rect x="60" y="890" width="250" height="220" rx="8" fill="#fff" filter="url(#sh)"/>
   <path d="M60 922 V898 a8 8 0 0 1 8 -8 H302 a8 8 0 0 1 8 8 V922 Z" fill="#F2F4F8"/>
   <rect x="60" y="890" width="250" height="220" rx="8" fill="none" stroke="#41506A" stroke-width="1.3"/>

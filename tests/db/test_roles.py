@@ -13,6 +13,7 @@ READER_OBJECTS = {
     "v_articles",
     "v_freshness",
     "chunks",
+    "chunk_articles",
     "chunk_embeddings",
     "articles",
     "app_settings",
@@ -44,7 +45,7 @@ def relations(schema):
             " where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v')"
         )
     )
-    assert len(found) == 21  # 16 tables, 4 views and schema_migrations
+    assert len(found) == 22  # 17 tables, 4 views and schema_migrations
     return found
 
 
@@ -76,9 +77,10 @@ def test_reader_sees_the_rows(reader, insert, decision, article):
     """Row Level Security without a policy would return no rows instead of an error."""
     decision_id = insert("decisions", **decision)
     insert("decision_citations", decision_id=decision_id, code="ISC", ref="Article 2 d)")
+    article_id = insert("articles", **article)
     chunk_id = insert(
         "chunks",
-        article_id=insert("articles", **article),
+        article_id=article_id,
         chunking="structure",
         chunk_index=0,
         context_header="Pit lane",
@@ -87,6 +89,7 @@ def test_reader_sees_the_rows(reader, insert, decision, article):
     vector = str([1] + [0] * 1535)
     model = "text-embedding-3-small"
     insert("chunk_embeddings", chunk_id=chunk_id, model=model, embedding=vector)
+    insert("chunk_articles", chunk_id=chunk_id, article_id=article_id)
     insert("showcase", question="Why?", answer="Because.")
     for name in READER_OBJECTS:
         assert len(run(reader, "select * from {name}", name=name).fetchall()) == 1, name

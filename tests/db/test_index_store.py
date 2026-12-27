@@ -59,6 +59,23 @@ def _snapshot(conn):
     return {tuple(row[:3]): tuple(row[3:]) for row in rows}
 
 
+def test_a_build_does_not_touch_the_fixed_chunks(schema, insert, build, corpus, embed):
+    build()
+    values = {"chunking": "fixed", "context_header": ""}
+    (issue_id,) = schema.execute("select issue_id from regulation_issues").fetchone()
+    of_issue = insert("chunks", issue_id=issue_id, chunk_index=0, text="Cars must", **values)
+    insert("chunk_articles", chunk_id=of_issue, article_id=corpus["article"])
+    insert("chunks", decision_id=corpus["first"], chunk_index=0, text="Unsafe", **values)
+    embed()
+    before = schema.execute("select * from chunks order by chunk_id").fetchall()
+    changes = build()
+    assert not changes
+    assert len(changes.unchanged) == 5  # only the ones of `structure`
+    assert schema.execute("select * from chunks order by chunk_id").fetchall() == before
+    assert schema.execute("select count(*) from chunk_articles").fetchone() == (1,)
+    assert schema.execute("select count(*) from chunk_embeddings").fetchone() == (7,)
+
+
 def test_the_first_build_writes_every_chunk(schema, build, corpus):
     changes = build()
     assert (len(changes.new), len(changes.changed), len(changes.deleted)) == (5, 0, 0)
