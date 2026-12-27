@@ -10,7 +10,8 @@ leaves the files as they are.
 `chunking` compares four ways of chunking on the tuning questions, with exact search in this
 machine. It prints what is left to embed and its estimated cost, and calls the paid API only with
 `--yes`. The vectors stay in `data/eval/`, so a second run, or one that was cut, pays only for what
-is missing. With nothing to embed it measures without `--yes`.
+is missing. With nothing to embed it measures without `--yes`. Each variant and set is a run of the
+experiment `f1-rag-baselines` in MLflow, which has to be running.
 
 They connect with `DATABASE_URL`, in read-only mode: the regulation issues are not visible to
 `rag_reader`.
@@ -20,12 +21,12 @@ import argparse
 import json
 import sys
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from src.common.config import Settings
-from src.eval import chunking, sets
+from src.eval import chunking, sets, tracking
 from src.eval.config import EvalConfig, load_eval_config
 from src.eval.evaluate import Scored, by_season, score_golden, score_precedents, show, summarise
 from src.eval.golden import Version
@@ -37,6 +38,7 @@ from src.index.embedder import Usage, cost, new_client
 from src.ingestion.run import check_url, connect
 
 GOLDEN, PRECEDENTS = "golden", "precedents"
+EXACT = "exact_vector_search"  # the system of the comparison: only the chunks change
 RESULTS = "chunking.json"
 
 
@@ -98,8 +100,10 @@ def run_chunking(
     client_factory,
     yes: bool,
     directory: Path = chunking.DATA_DIR,
+    log: Callable[[list[tracking.Record]], object] = lambda records: None,
 ) -> int:
-    """`client_factory` is called only when there is something to embed and `yes` is set."""
+    """`client_factory` is called only when there is something to embed and `yes` is set. `log`
+    gets one record per variant and set."""
     texts = {name: [chunk.text for chunk in own] for name, own in material.variants.items()}
     texts["queries"] = [q.text for questions in material.questions.values() for q in questions]
     files = {name: VectorFile(directory / name, index.embedding) for name in texts}
@@ -127,7 +131,31 @@ def run_chunking(
     print_results(results, material, config)
     path = write_results(results, material, config, index, directory)
     print(f"\nresults: {path}")
+    log(records(results, index))
     return 0
+
+
+def records(
+    results: Mapping[str, Mapping[str, Sequence[Scored]]], index: IndexConfig
+) -> list[tracking.Record]:
+    """Embedding is paid once for every run, so it is not a cost of any of them."""
+    found = []
+    for name, rows in results.items():
+        overlap = chunking.OVERLAP if name == "fixed_overlap" else 0
+        for set_name, own in rows.items():
+            setup = tracking.Setup(
+                system=EXACT,
+                set_name=set_name,
+                split=TUNING,
+                chunking=name,
+                chunk_chars=(
+                    index.fixed.chars if name in chunking.FIXED else index.max_article_chars
+                ),
+                chunk_overlap=overlap,
+                embedding_model=index.embedding.model,
+            )
+            found.append(tracking.Record(setup, own))
+    return found
 
 
 def _embed(
@@ -264,6 +292,8 @@ def main(argv: list[str] | None = None) -> int:
     settings.require("database_url")
     url = settings.database_url.get_secret_value()
     check_url(url, settings)
+    if args.command != "sets":
+        tracking.check_server(settings.mlflow_tracking_uri)
     with connect(url) as conn:
         conn.execute("set default_transaction_read_only = on")
         if args.command == "sets":
@@ -275,7 +305,11 @@ def main(argv: list[str] | None = None) -> int:
         settings.require("openai_api_key")
         return new_client(settings.openai_api_key.get_secret_value())
 
-    return run_chunking(material, config, index, client, args.yes)
+    def log(records: list[tracking.Record]) -> None:
+        ids = tracking.log(records, settings.mlflow_tracking_uri)
+        print(f"MLflow: {len(ids)} runs in {tracking.EXPERIMENT}, {settings.mlflow_tracking_uri}")
+
+    return run_chunking(material, config, index, client, args.yes, log=log)
 
 
 if __name__ == "__main__":

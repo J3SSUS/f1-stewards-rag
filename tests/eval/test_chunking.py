@@ -133,6 +133,7 @@ def test_the_source_of_a_precedent_is_removed():
     ranking = [Retrieved(frozenset([i]), 100) for i in (8, 7, 7, 9)]
     scored = score_precedents(question, ranking, CONFIG)
     assert scored.values["mrr_at_10"] == 0.5
+    assert scored.results == ((7,), (9,))
     assert (scored.season, scored.articles) == (2026, (("ISC", "Article 1"),))
 
 
@@ -171,8 +172,11 @@ def test_without_yes_nothing_is_embedded(material, tmp_path, capsys):
 
 
 def test_the_whole_comparison(material, tmp_path, capsys):
-    client = FakeClient()
-    run_chunking(material, CONFIG, INDEX, lambda: client, yes=True, directory=tmp_path)
+    client, logged = FakeClient(), []
+    run_chunking(material, CONFIG, INDEX, lambda: client, True, tmp_path, logged.extend)
+    assert len(logged) == 8  # four variants and two sets
+    assert "Speeding" not in repr(logged)  # what goes to MLflow has no text either
+    assert "Pit lane" not in repr(logged)
     content = json.loads((tmp_path / "results" / "chunking.json").read_text())
     assert set(content["variants"]) == set(chunking.VARIANTS)
     fixed = content["variants"]["fixed"]

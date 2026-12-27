@@ -15,6 +15,7 @@ from src.eval.metrics import (
     Retrieved,
     average,
     average_per_article,
+    merge_repeated,
     score,
     without,
 )
@@ -31,6 +32,7 @@ class Scored:
     season: int
     articles: tuple[tuple[str, str], ...]  # the cited ones, for the average per article
     values: dict[str, float]
+    results: tuple[tuple[int, ...], ...] = ()  # ids that each of the first results covers
 
 
 @dataclass(frozen=True)
@@ -60,7 +62,8 @@ def score_golden(
         ]
         found = score(keyed, expected, **options)
         values |= {f"{name}_{metric}": value for metric, value in found.items()}
-    return Scored(question.decision_id, question.event_date.year, articles, values)
+    season = question.event_date.year
+    return Scored(question.decision_id, season, articles, values, _ids(ranking, ks))
 
 
 def score_precedents(
@@ -69,15 +72,24 @@ def score_precedents(
     config: EvalConfig,
     ks: Iterable[int] | None = None,
 ) -> Scored:
+    ks = config.k if ks is None else tuple(ks)
+    ranking = without(ranking, question.decision_id)
     values = score(
-        without(ranking, question.decision_id),
+        ranking,
         frozenset(question.relevant),
-        ks=config.k if ks is None else tuple(ks),
+        ks=ks,
         main_k=config.main_k,
         token_budget=config.token_budget,
         one_result_per_item=True,
     )
-    return Scored(question.decision_id, question.event_date.year, question.articles, values)
+    results = _ids(merge_repeated(ranking), ks)
+    return Scored(
+        question.decision_id, question.event_date.year, question.articles, values, results
+    )
+
+
+def _ids(ranking: Sequence[Retrieved], ks: Sequence[int]) -> tuple[tuple[int, ...], ...]:
+    return tuple(tuple(sorted(result.covers)) for result in ranking[: max(ks)])
 
 
 def summarise(rows: Sequence[Scored]) -> Summary:
