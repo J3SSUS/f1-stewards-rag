@@ -107,6 +107,7 @@ uv run pytest
 - [Ingestion of decisions: figures and checks](docs/e3_ingestion.md)
 - [Ingestion of regulations: figures and checks](docs/e4_regulations.md)
 - [Index: figures, checks and test queries](docs/e5_index.md)
+- [Evaluation metrics, explained](docs/metrics.md)
 
 ## Disclaimer
 

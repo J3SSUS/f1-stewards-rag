@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 724 362" width="724" height="362" role="img" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>What a right result adds to DCG</title>
+<rect width="724" height="362" fill="#FFFFFF"/>
+<text x="32.0" y="38.0" font-size="18" fill="#14284B" text-anchor="start" font-weight="700">What a right result adds to DCG</text>
+<text x="32.0" y="60.0" font-size="13" fill="#5B6B85" text-anchor="start" font-weight="400">1 / log2(position + 1): the first position is worth more than three times the tenth.</text>
+<line x1="72.0" y1="300.0" x2="692.0" y2="300.0" stroke="#E3E8F0" stroke-width="1"/>
+<text x="62.0" y="304.0" font-size="12" fill="#5B6B85" text-anchor="end" font-weight="400">0</text>
+<line x1="72.0" y1="205.0" x2="692.0" y2="205.0" stroke="#E3E8F0" stroke-width="1"/>
+<text x="62.0" y="209.0" font-size="12" fill="#5B6B85" text-anchor="end" font-weight="400">0.5</text>
+<line x1="72.0" y1="110.0" x2="692.0" y2="110.0" stroke="#E3E8F0" stroke-width="1"/>
+<text x="62.0" y="114.0" font-size="12" fill="#5B6B85" text-anchor="end" font-weight="400">1</text>
+<path d="M91,300 V114.0 q0,-4 4,-4 h16 q4,0 4,4 V300 z" fill="#2463B0"/>
+<text x="103.0" y="103.0" font-size="12" fill="#14284B" text-anchor="middle" font-weight="400">1.00</text>
+<text x="103.0" y="319.0" font-size="12" fill="#5B6B85" text-anchor="middle" font-weight="400">1</text>
+<path d="M153,300 V184.1 q0,-4 4,-4 h16 q4,0 4,4 V300 z" fill="#2463B0"/>
+<text x="165.0" y="173.1" font-size="12" fill="#14284B" text-anchor="middle" font-weight="400">0.63</text>
+<text x="165.0" y="319.0" font-size="12" fill="#5B6B85" text-anchor="middle" font-weight="400">2</text>
+<path d="M215,300 V209.0 q0,-4 4,-4 h16 q4,0 4,4 V300 z" fill="#2463B0"/>
+<text x="227.0" y="198.0" font-size="12" fill="#14284B" text-anchor="middle" font-weight="400">0.50</text>
+<text x="227.0" y="319.0" font-size="12" fill="#5B6B85" text-anchor="middle" font-weight="400">3</text>
+<path d="M277,300 V222.2 q0,-4 4,-4 h16 q4,0 4,4 V300 z" fill="#2463B0"/>
+<text x="289.0" y="211.2" font-size="12" fill="#14284B" text-anchor="middle" font-weight="400">0.43</text>
+<text x="289.0" y="319.0" font-size="12" fill="#5B6B85" text-anchor="middle" font-weight="400">4</text>
+<path d="M339,300 V230.5 q0,-4 4,-4 h16 q4,0 4,4 V300 z" fill="#2463B0"/>
+<text x="351.0" y="219.5" font-size="12" fill="#14284B" text-anchor="middle" font-weight="400">0.39</text>
+<text x="351.0" y="319.0" font-size="12" fill="#5B6B85" text-anchor="middle" font-weight="400">5</text>
+<path d="M401,300 V236.3 q0,-4 4,-4 h16 q4,0 4,4 V300 z" fill="#2463B0"/>
+<text x="413.0" y="225.3" font-size="12" fill="#14284B" text-anchor="middle" font-weight="400">0.36</text>
+<text x="413.0" y="319.0" font-size="12" fill="#5B6B85" text-anchor="middle" font-weight="400">6</text>
+<path d="M463,300 V240.7 q0,-4 4,-4 h16 q4,0 4,4 V300 z" fill="#2463B0"/>
+<text x="475.0" y="229.7" font-size="12" fill="#14284B" text-anchor="middle" font-weight="400">0.33</text>
+<text x="475.0" y="319.0" font-size="12" fill="#5B6B85" text-anchor="middle" font-weight="400">7</text>
+<path d="M525,300 V244.1 q0,-4 4,-4 h16 q4,0 4,4 V300 z" fill="#2463B0"/>
+<text x="537.0" y="233.1" font-size="12" fill="#14284B" text-anchor="middle" font-weight="400">0.32</text>
+<text x="537.0" y="319.0" font-size="12" fill="#5B6B85" text-anchor="middle" font-weight="400">8</text>
+<path d="M587,300 V246.8 q0,-4 4,-4 h16 q4,0 4,4 V300 z" fill="#2463B0"/>
+<text x="599.0" y="235.8" font-size="12" fill="#14284B" text-anchor="middle" font-weight="400">0.30</text>
+<text x="599.0" y="319.0" font-size="12" fill="#5B6B85" text-anchor="middle" font-weight="400">9</text>
+<path d="M649,300 V249.1 q0,-4 4,-4 h16 q4,0 4,4 V300 z" fill="#2463B0"/>
+<text x="661.0" y="238.1" font-size="12" fill="#14284B" text-anchor="middle" font-weight="400">0.29</text>
+<text x="661.0" y="319.0" font-size="12" fill="#5B6B85" text-anchor="middle" font-weight="400">10</text>
+<text x="382.0" y="342.0" font-size="12" fill="#5B6B85" text-anchor="middle" font-weight="400">Position in the list</text>
+</svg>
