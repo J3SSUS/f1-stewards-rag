@@ -61,7 +61,7 @@ _BARE = re.compile(
     rf"|\b{_SECTION}{_OF_CODE}"
 )
 _WORD = re.compile(r"\barticle(s?)\b", re.I)
-_SENTENCE_START = re.compile(rf"(^|[.!?:]\s+){NEUTRAL}")
+_SENTENCE_START = re.compile(rf"(^|[.!?:][\"”’)]*\s+){NEUTRAL}")
 
 
 def question_text(fact: str | None, reason: str | None) -> str:

@@ -73,6 +73,8 @@ def test_the_word_article_becomes_rule():
 def test_a_reference_that_starts_a_sentence():
     text = question_text("It was unsafe. Article 34.14 a) forbids it.", None)
     assert text == "It was unsafe. The regulations forbids it."
+    text = question_text("“It was unsafe.” Article 34.14 a) forbids it.", None)
+    assert text == "“It was unsafe.” The regulations forbids it."
 
 
 def test_fact_and_reason_go_in_one_line():

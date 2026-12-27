@@ -218,3 +218,69 @@ def test_a_section_letter_is_of_the_f1_regulations():  # Great Britain and Mexic
     assert cited.citations == [("F1_REGULATIONS", "B3.3.1")] and not cited.unsupported
     cited = parse_citations("Breach of Article C9.3 of the FIA Formula One Sporting Regulations.")
     assert cited.citations == [] and len(cited.unsupported) == 1
+
+
+B, SPORTING, ISC_CODE = "F1_REGULATIONS", "F1_SPORTING_REGULATIONS", "ISC"
+F1 = "of the FIA F1 Regulations."
+YELLOW = "Appendix H, Article 2.5.5 b) of the International Sporting Code"
+
+
+@pytest.mark.parametrize(
+    ("infringement", "expected"),
+    [
+        (f"Breaches of Article B8.2.2 (read with B8.2.3), B3.5.3 {F1}", "B8.2.2 B8.2.3 B3.5.3"),
+        (
+            f"Breaches of Article B8.2.2 (in conjunction with B8.2.3), B3.4.3a and B3.5.4 {F1}",
+            "B8.2.2 B8.2.3 B3.4.3a B3.5.4",
+        ),
+        (f"Breach of Article B8.2.2 (read with B8.2.3) & B3.5.3 {F1}", "B8.2.2 B8.2.3 B3.5.3"),
+        (
+            f"Breaches of Articles B8.2.2 a) and b) and f) (read with B8.2.3) {F1}",
+            "B8.2.2a B8.2.2b B8.2.2f B8.2.3",
+        ),
+        (f"Alleged breach of Article B1.8.5 and/or B5.12.2.a {F1}", "B1.8.5 B5.12.2a"),
+        (f"Alleged breaches of Article 1.8.5 {F1}", "B1.8.5"),
+        ("Breach of Article B 5.13.2 of the Formula One Sporting Regulations.", "B5.13.2"),
+    ],
+)
+def test_shortened_forms_of_2026(infringement, expected):
+    found = parse_citations(infringement)
+    assert found.citations == [(B, ref) for ref in expected.split()]
+    assert found.unsupported == []
+
+
+@pytest.mark.parametrize("article", ["B1.8.4b", "Article B 1.8.4b", "Article 1.8.4.b"])
+def test_an_article_of_2026_after_one_of_the_code(article):
+    found = parse_citations(f"Breaches of {YELLOW} and {article} {F1}")
+    assert found.citations == [(ISC_CODE, "Appendix H, Article 2.5.5 b)"), (B, "B1.8.4b")]
+
+
+@pytest.mark.parametrize("number", ["12.2.1 i)", "12.2.1 i"])
+def test_an_article_of_the_code_after_one_of_its_appendix(number):
+    found = parse_citations(
+        f"Breach of Appendix L, Ch IV, Article 2 c) and {number} of the FIA International Sporting "
+        "Code, failure to follow the Race Director’s Event Notes 19."
+    )
+    assert found.citations == [
+        (ISC_CODE, "Appendix L, Chapter IV, Article 2 c)"),
+        (ISC_CODE, "Article 12.2.1 i)"),
+    ]
+
+
+def test_read_with_outside_parentheses():
+    found = parse_citations(
+        "Breach of Article 30.4 b) read with 30.5 i) v) of the FIA Formula One Sporting "
+        "Regulations."
+    )
+    assert found.citations == [(SPORTING, "30.4b"), (SPORTING, "30.5i.v")]
+
+
+def test_a_technical_article_is_still_unsupported():
+    found = parse_citations("Breach of Articles C5.12.6 and C5.12.7 of the FIA F1 Regulations.")
+    assert found.citations == []
+    assert found.unsupported
+
+
+def test_a_number_without_letter_of_section_a_is_not_of_section_b():
+    found = parse_citations("Breach of Article 1.2 of Section A of the FIA F1 Regulations.")
+    assert (B, "B1.2") not in found.citations

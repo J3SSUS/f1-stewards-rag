@@ -10,6 +10,10 @@ field calls them Sporting Regulations. Every reference is written by
 `src.common.refs.canonical`. An article of a code outside the list (technical or financial
 regulations, event notes, a section of the F1 Regulations other than A and B), or a clause whose
 reference cannot be read, is not a citation: it is returned as unsupported, for the report.
+
+`_normalise` first gives the shortened forms their full wording, so that the rules above read them
+(spec 05): "B8.2.2 (read with B8.2.3), B3.5.3", "B8.2.2 a) and b)", "Article 2 c) and 12.2.1 i)".
+An article of the F1 Regulations without its section letter is one of Section B.
 """
 
 import re
@@ -28,6 +32,21 @@ _CLAUSE_BREAK = re.compile(r"\s+and\s+(?=non-|Breach\b|Articles?\b|Appendix\b)",
 _LEAD = re.compile(r"^\s*(?:Breach\s+of|non-\s*compliance\s+with)\s+", re.I)
 # "Breach of 40.9 of the ..." (Australia 2024 doc 43): the word Article is missing
 _BARE_NUMBER = re.compile(r"\b(Breach\s+of|compliance\s+with)\s+(?=[A-F]?\d+\.\d)", re.I)
+# "(read with B8.2.3)", "read in conjunction with 30.5": one more cited article
+_READ_WITH = re.compile(
+    r"\s*(?P<open>\()?\s*(?i:read\s+(?:in\s+conjunction\s+)?|in\s+conjunction\s+)with\s+"
+    rf"(?P<article>(?=[A-F]?\d+\.\d){refs.ARTICLE})(?(open)\s*\))"
+)
+_LOOSE_SECTION = re.compile(r"\b([A-F])\s+(?=\d+\.\d)")  # "Article B 1.8.4b"
+# "B8.2.2 a) and b) and f)", "B8.2.2 d) and e)": each letter is an article
+_LETTERS = re.compile(r"([A-F]?\d+(?:\.\d+)+)(\s*[a-z]\)(?:\s*(?:,|&|and)\s*[a-z]\))+)")
+_BARE_SECTION = re.compile(r"(?<![\w.])(?=[A-F]\d+\.\d)")
+_SECTION_A = re.compile(r"\bSection\s+A\b", re.I)
+_AFTER_ART = re.compile(rf"{refs.ART_WORD}\s*$")
+# "Appendix L, Ch IV, Article 2 c) and 12.2.1 i)": three levels are never of an appendix list
+_AFTER_APPENDIX = re.compile(
+    rf"({refs.ISC_APPENDIX_FIRST.pattern}\s*(?:and|&|,)\s+)(?=\d+\.\d+\.\d+)"
+)
 _LIST = re.compile(rf"{refs.ART_WORD}\s*({refs.ARTICLE}(?:\s*(?:,|&|and)\s*{refs.ARTICLE})*)")
 _ONE = re.compile(refs.ARTICLE)
 # between a code and an article of it: "Event Notes Art 18.1", "Sporting Code Appendix L ..."
@@ -111,6 +130,12 @@ def _parse_clause(clause: str, inherited: _Span | None, result: Citations) -> No
         ref = refs.canonical(code, article.value) if code else ""
         if code == refs.F1_SPORTING_REGULATIONS and ref[0].isalpha():
             code = refs.F1_REGULATIONS  # `B1.8.4 a) of the ... Sporting Regulations`, in 2026
+        if (
+            code == refs.F1_REGULATIONS
+            and re.match(r"\d+\.", ref)
+            and not _SECTION_A.search(clause)
+        ):
+            ref = "B" + ref  # "Article 1.8.5 of the F1 Regulations"
         if not code or (code == refs.F1_REGULATIONS and ref[0] not in "AB"):
             # only Sections A and B are the F1_REGULATIONS code: C9.3 is technical
             ends = [article, mention] if mention in mentions else [article]
@@ -124,8 +149,22 @@ def _parse_clause(clause: str, inherited: _Span | None, result: Citations) -> No
         result.unsupported.append(_clean(clause))
 
 
+def _normalise(infringement: str) -> str:
+    text = " ".join(infringement.split()).replace("and/or", "and")
+    text = _BARE_NUMBER.sub(r"\1 Article ", text)
+    text = _LOOSE_SECTION.sub(r"\1", text)
+    text = _READ_WITH.sub(r", \g<article>", text)
+    text = _LETTERS.sub(
+        lambda m: ", ".join(f"{m[1]} {letter})" for letter in re.findall(r"([a-z])\)", m[2])), text
+    )
+    text = _AFTER_APPENDIX.sub(lambda m: m[1] + "Article ", text)
+    return _BARE_SECTION.sub(
+        lambda m: "" if _AFTER_ART.search(text, 0, m.start()) else "Article ", text
+    )
+
+
 def parse_citations(infringement: str) -> Citations:
-    text = _BARE_NUMBER.sub(r"\1 Article ", " ".join(infringement.split()))
+    text = _normalise(infringement)
     clauses = [c for c in _CLAUSE_BREAK.split(text) if c.strip()]
     firsts = [next(iter(_mentions(clause)), None) for clause in clauses]
     result = Citations()
