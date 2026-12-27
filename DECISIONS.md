@@ -103,3 +103,11 @@ Evidence in `docs/e1_findings.md`.
 - 2026-12-24 · Building the index does not check `llm_enabled` (exception to "every paid model call"): it is a local command run by the owner, and the switch protects the public demo. The command prints the estimated tokens and cost, and calls the API only with `--yes`.
 - 2026-12-24 · Vector queries set `hnsw.ef_search = 400` (extends the line of 2026-12-06 on `hnsw.iterative_scan`): with the default of 40 the index missed all of the 10 nearest chunks of "track limits lap time deleted" and 7 of 10 of "impeding another driver in qualifying", without any error. With 400 it returns the same as an exact search in 4 ms instead of 108 ms; with 800 Postgres stops using the index.
 - 2026-12-24 · The full-text retriever keeps the exact match on `(code, ref)`, but for another reason (corrects the line of 2026-12-06): `ts_debug` shows that the English parser does not split `B1.6.2a`; it splits `34.14a`, `Article 2 d)` and `B1.6.2(a)`.
+
+## 2026-12-27 · Evaluation sets and baselines (spec 05)
+
+- 2026-12-27 · A `fixed` chunk of a regulation belongs to an issue (`chunks.issue_id`) and lists the articles it covers in the new table `chunk_articles`, which joins the list of `rag_reader` (extends "exactly one of `article_id` and `decision_id`"): fixed-size chunks cross articles, and half of the articles are under 182 characters, so cutting inside them would only copy `structure`.
+- 2026-12-27 · The golden set uses only decisions whose citations are all `exact`, and reports a second metric that accepts any version of the same `(code, ref)` (extends the hit key of 2026-12-06): the difference shows what the version filter can gain.
+- 2026-12-27 · The precedent set is measured with nDCG@k first, and with recall@k divided by `min(k, relevant)` (replaces plain recall@k): some decisions have over 300 relevant precedents.
+- 2026-12-27 · The long-context baseline runs on 50 questions per set, from three 2026 issues and, for precedents, only the decisions of 2026 (narrows the definition of 2026-11-13): the whole regulation goes in every prompt, and the full set would cost far more than the rest of the project.
+- 2026-12-27 · Local evaluation commands do not check `llm_enabled` (extends the exception of 2026-12-24): they are run by the owner, show the estimated cost and call the API only with `--yes`.

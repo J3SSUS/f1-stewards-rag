@@ -2,7 +2,7 @@
 
 How the data of the project is stored, why the tables have this shape and who can read or write each one. The exact definition is in [`supabase/migrations`](../supabase/migrations); this document explains it.
 
-The schema is applied to Supabase. The ingestion (E3 and E4) has filled the documents, decisions and regulations; the index build (E5) has filled `chunks` and `chunk_embeddings`.
+The schema is applied to Supabase. The ingestion (E3 and E4) has filled the documents, decisions and regulations; the index build (E5) has filled `chunks` and `chunk_embeddings`. Migration `0009`, with the fixed-size chunks of the baselines, is part of spec 05 and is not applied yet.
 
 ![Database schema](../diagrams/database-schema.svg)
 
@@ -15,16 +15,16 @@ The system answers questions from two kinds of documents, and each kind follows 
 
 Both meet in two places: a decision cites the version of an article that was in force on the day of the event, and both are cut into chunks that can be searched.
 
-There are 16 tables in four groups, plus `schema_migrations`, which records the migrations applied, and four views.
+There are 17 tables in four groups, plus `schema_migrations`, which records the migrations applied, and four views.
 
 | Group | Tables | Migration |
 | --- | --- | --- |
 | Core | `events`, `source_documents`, `regulation_issues`, `articles`, `article_crosswalk` | `0001` |
 | Decisions | `decisions`, `decision_cars`, `decision_citations`, `document_links` | `0002` |
-| Retrieval | `chunks`, `chunk_embeddings` | `0003` |
+| Retrieval | `chunks`, `chunk_embeddings`, `chunk_articles` | `0003`, `0009` |
 | Operations | `ingestion_runs`, `answer_traces`, `feedback`, `showcase`, `app_settings` | `0004` |
 
-The views are in `0005` and the access roles in `0006`. `0007` adds what the ingestion of decisions needs: `source_documents.parse_error` and the `reparse` mode of `ingestion_runs`.
+The views are in `0005` and the access roles in `0006`. `0007` adds what the ingestion of decisions needs: `source_documents.parse_error` and the `reparse` mode of `ingestion_runs`. `0008` adds `decision_citations.resolution`. `0009` adds `chunks.issue_id` and `chunk_articles`.
 
 ## Core
 
@@ -86,10 +86,19 @@ The dates are in `regulation_issues`. `effective_to` is the last day in force, i
 
 | Table | One row per | What to know |
 | --- | --- | --- |
-| `chunks` | piece of searchable text | Comes from exactly one article or one decision |
+| `chunks` | piece of searchable text | Comes from exactly one article, one decision or one regulation issue |
 | `chunk_embeddings` | chunk and embedding model | Two models can live side by side and be compared |
+| `chunk_articles` | article covered by a `fixed` chunk | Only for the chunks of a regulation issue |
 
-`chunking` says how a chunk was cut: `structure` follows the articles, and `fixed` uses a fixed size and serves the naive RAG baseline. With `structure`:
+`chunking` says how a chunk was cut: `structure` follows the articles, and `fixed` uses a fixed size and serves the naive RAG baseline. Each one takes its source from a different column:
+
+| Chunk | Source | Articles it covers |
+| --- | --- | --- |
+| `structure`, article | `article_id` | That one |
+| `fixed`, regulation | `issue_id` | Every one it overlaps, in `chunk_articles` |
+| Both, decision | `decision_id` | None |
+
+With `structure`:
 
 | | Article version | Decision |
 | --- | --- | --- |
@@ -97,7 +106,9 @@ The dates are in `regulation_issues`. `effective_to` is the last day in force, i
 | `text` | The stored text or a part of it, cut at the end of a sentence | `Fact` and `Reason`, or `Fact` and `Decision` when there is no `Reason` |
 | `context_header` | Code, start date, reference, titles of the ancestors, own title and opening text of the parent | Event, season, session, penalty and outcome |
 
-The header makes a chunk understandable on its own: "Disqualification from the results." says nothing without its parent. It has the start date of the version but not the end date, which moves with every new issue and would force the chunk to be rebuilt. To know whether an article is in force, filter by date in SQL.
+With `fixed`, the articles of an issue are joined in reading order, each with its reference and title, and the text is cut every 2,000 characters, at the last space before the limit. Decisions over that size are also cut, and `context_header` is empty. The chunks cross articles because half of the articles have under 182 characters: cutting inside them would only copy `structure`.
+
+The header makes a `structure` chunk understandable on its own: "Disqualification from the results." says nothing without its parent. It has the start date of the version but not the end date, which moves with every new issue and would force the chunk to be rebuilt. To know whether an article is in force, filter by date in SQL.
 
 **A changed chunk is deleted and inserted again**, never updated. Its embeddings go with it, so a vector always belongs to the text that is stored. `chunk_id` can therefore change, and citations use the id of the article or the decision instead.
 
@@ -118,7 +129,9 @@ limit 10;
 
 With the default settings the index can miss the nearest chunks without any error, so the searches also run `set local hnsw.ef_search = 400`. The measurements are in [the index report](e5_index.md).
 
-Deleting an article or a decision also deletes its chunks and their embeddings.
+Both ways of cutting share these tables, so every search also filters by `chunking`.
+
+Deleting an article, a decision or an issue also deletes its chunks and their embeddings.
 
 ## Operations
 
@@ -170,7 +183,7 @@ where code = 'F1_SPORTING_REGULATIONS'
 | Who | Can do | Used by |
 | --- | --- | --- |
 | `postgres` | Everything | Migrations and ingestion |
-| `rag_reader` | `SELECT` on the four views, `chunks`, `chunk_embeddings`, `articles`, `app_settings` and `showcase` | API and the SQL written by the agent |
+| `rag_reader` | `SELECT` on the four views, `chunks`, `chunk_articles`, `chunk_embeddings`, `articles`, `app_settings` and `showcase` | API and the SQL written by the agent |
 | `rag_writer` | `INSERT` on `answer_traces` and `feedback`, except the columns `reviewed` and `promoted_to_eval` | API |
 | `anon`, `authenticated` | Nothing on these tables and views | Roles of the Supabase Data API, not used here |
 

@@ -1,6 +1,6 @@
 # F1 Stewards RAG: scope and architecture
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-27_
 
 ## Summary and decisions
 
@@ -72,10 +72,10 @@ These contracts do not change without first recording it in `DECISIONS.md`.
 | Answer contract | Every claim carries at least one citation to an article version or a decision document, rendered with a link to the source PDF. No evidence above the retrieval threshold means no answer |
 | Language | English only. A question in another language gets a short reply saying that the system answers in English |
 | Conversation context | `/ask` accepts the question plus at most the last 3 turns (question and answer text, each truncated to a fixed length). The history comes from the browser and is treated as untrusted input: it is only used by the rewriter to resolve references, never passed to the agent or used as evidence. Citations always come from the current retrieval, never from an earlier answer. The rewritten question is shown in the UI and stored in the trace |
-| Database access | The ingestion pipeline writes with the service key (local `.env`, GitHub secrets). The API never holds the service key: it uses two roles. `rag_reader` has `SELECT` on a fixed, listed set (`v_decisions`, `v_decision_citations`, `v_articles`, `v_freshness`, `chunks`, `chunk_embeddings`, `articles`, `app_settings`, `showcase`), a statement timeout and no write privilege; text-to-SQL runs only as this role, and only on `v_decisions` and `v_decision_citations`, so read-only is enforced by the database, not by application code. `rag_writer` has `INSERT` on `feedback` and `answer_traces` and nothing else |
+| Database access | The ingestion pipeline writes with the service key (local `.env`, GitHub secrets). The API never holds the service key: it uses two roles. `rag_reader` has `SELECT` on a fixed, listed set (`v_decisions`, `v_decision_citations`, `v_articles`, `v_freshness`, `chunks`, `chunk_articles`, `chunk_embeddings`, `articles`, `app_settings`, `showcase`), a statement timeout and no write privilege; text-to-SQL runs only as this role, and only on `v_decisions` and `v_decision_citations`, so read-only is enforced by the database, not by application code. `rag_writer` has `INSERT` on `feedback` and `answer_traces` and nothing else |
 | Citation ids | A citation id comes from the source, `decision:<id>` or `article:<article_id>`, never from a chunk id: a regenerated chunk keeps the citations stored in `showcase` and `feedback` valid |
-| LLM switch | Every paid model call (rewriter, agent, generator, judge, query embeddings, reranker if it is an API) checks `app_settings.llm_enabled` first. It is `false` by default; changing it needs no redeploy. The evaluation workflow sets an environment variable that bypasses the check; it exists nowhere else. Building the index is the one exception: it is a local command run by the owner, which prints the estimated tokens and cost and calls the API only with `--yes` |
-| Evaluation split | The automatic golden set is split by event: the most recent events are a held-out test set used only to report, never to tune. In any precedent evaluation the source decision is excluded from the results |
+| LLM switch | Every paid model call (rewriter, agent, generator, judge, query embeddings, reranker if it is an API) checks `app_settings.llm_enabled` first. It is `false` by default; changing it needs no redeploy. The evaluation workflow sets an environment variable that bypasses the check; it exists nowhere else. Building the index and the local evaluation commands are the exceptions: they are run by the owner, print the estimated cost and call the API only with `--yes` |
+| Evaluation split | The automatic golden and precedent sets are split by event: the most recent events (from 2026-10-04 on) are a held-out test set used only to report, never to tune. In any precedent evaluation the source decision is excluded from the results |
 | Quality gate | A change is merged only if no question type drops by more than its tolerance in `config/eval_gate.json`. Tolerances come from measured noise: the champion is run several times on the same sets, and a tolerance is set above the spread observed for that metric and type. Faithfulness has the tightest tolerance |
 
 ## Data model
@@ -98,8 +98,9 @@ decision_cars(decision_car_id, decision_id, car, driver, competitor)  ← one ro
 decision_citations(decision_id, code, ref, article_id, resolution)  ← resolved to the version in force; resolution: exact | parent | uncertain | unresolved
 document_links(link_id, from_doc_id, relation, to_event_id,
                to_doc_number, to_doc_id)                          ← summons, decides, admits_review, reviews, appeals; to_doc_id is empty until that document is loaded
-chunks(chunk_id, article_id, decision_id, chunking, chunk_index,
-       context_header, text, tsv tsvector)                        ← exactly one of article_id and decision_id; chunking: structure | fixed
+chunks(chunk_id, article_id, decision_id, issue_id, chunking, chunk_index,
+       context_header, text, tsv tsvector)                        ← exactly one of article_id, decision_id and issue_id; chunking: structure | fixed; issue_id only with fixed
+chunk_articles(chunk_id, article_id)                              ← the articles that a fixed chunk of a regulation issue covers
 chunk_embeddings(chunk_id, model, embedding)                      ← one partial HNSW index per model; a model change is new rows, not a new column
 ingestion_runs(run_id, mode, window_from, window_to, started_at, finished_at,
                new_docs, changed_docs, failed_docs, status)       ← one row per pipeline run
@@ -133,8 +134,9 @@ Five zones, left to right: external sources, the ingestion pipeline (one impleme
 
 ### Indexing
 
-- **Structure-aware chunks.** One chunk per article version, also when it is only a title, and one chunk per decision. An article over 2,000 characters is split between paragraphs, list items or definitions, never mid-sentence and without overlap. The text of a decision is `Fact` + `Reason`, plus `Decision` when there is no `Reason`. Metadata such as cars, drivers and cited articles are filters, not embedded text.
-- **Context header per chunk.** Each chunk is embedded with a short header so that it keeps its meaning out of context. For an article: code, date its version came into force, reference, titles of its ancestors, own title and the opening text of its parent (about 200 characters). Ancestors and parent are the versions in force on that date, so a later change in them does not change the chunk. The end date is not in the header, because an unchanged article must keep its chunk; it is filtered in SQL. For a decision: event, season, session, penalty and outcome.
+- **Structure-aware chunks** (`structure`). One chunk per article version, also when it is only a title, and one chunk per decision. An article over 2,000 characters is split between paragraphs, list items or definitions, never mid-sentence and without overlap. The text of a decision is `Fact` + `Reason`, plus `Decision` when there is no `Reason`. Metadata such as cars, drivers and cited articles are filters, not embedded text.
+- **Fixed-size chunks**, only for the baselines. Each regulation issue is cut as one text, across its articles, and each decision is cut on its own: 2,000 characters, at the last space before the limit, with an empty header. The overlap (0 or 300 characters) is chosen by the chunking comparison of E6. `chunk_articles` lists the articles that each regulation chunk covers.
+- **Context header per chunk.** Each `structure` chunk is embedded with a short header so that it keeps its meaning out of context. For an article: code, date its version came into force, reference, titles of its ancestors, own title and the opening text of its parent (about 200 characters). Ancestors and parent are the versions in force on that date, so a later change in them does not change the chunk. The end date is not in the header, because an unchanged article must keep its chunk; it is filtered in SQL. For a decision: event, season, session, penalty and outcome.
 - **English embeddings.** The first model is `text-embedding-3-small` (1,536 dimensions); the final one is chosen by the retrieval evaluation among that model, `voyage-4` and `Qwen3-Embedding-0.6B`. The shortlist looks at English retrieval quality, at most 2,000 dimensions (the limit of a normal HNSW index), cost, and an API for the queries of the demo; the open model still needs a host that serves it. The serving host is a free tier with little memory, so query-time embeddings and the reranker are expected to be API calls, behind the LLM switch; the same embedding model is used for indexing.
 - **Full-text index** (`tsvector`, English configuration) on the same chunks for exact terms such as car numbers and "drive through". The English parser keeps `B1.6.2a` whole but splits `34.14a`, `Article 2 d)` and `B1.6.2(a)`, so the full-text retriever also matches the normalised `(code, ref)` exactly; checked with `ts_debug`.
 - **Filtered vector search.** An HNSW index filters after it searches, so a season or version-in-force filter could return fewer than k rows. Vector queries set `hnsw.iterative_scan` (or run an exact scan, which is fast at this size), and a test requires k results under the filter. They also set `hnsw.ef_search = 400`: with the default of 40 the index misses the nearest chunks of some questions.
@@ -191,8 +193,8 @@ The evaluation is the centre of the project, and every result is reported per qu
 
 | Set | How it is built | Measures |
 | --- | --- | --- |
-| Automatic golden set | From each decision: question = `Fact` + `Reason` with article references removed; expected = the articles of `Infringement`, as `(code, ref)` resolved to the version in force on the event date; only the articles index is searched | Retrieval of the applied rule (recall@k, MRR). A regression signal, not a claim of quality: `Fact` often names the infringement in words, so absolute recall is optimistic |
-| Precedent set (weak labels) | For each decision, the other decisions that cite the same article and received the same penalty type are marked relevant; the source decision is excluded | Precedent retrieval (recall@k, nDCG@k) without hand labels |
+| Automatic golden set | From each decision whose citations are all `exact`: question = `Fact` + `Reason` with article references removed; expected = the articles of `Infringement`, as `(code, ref)` resolved to the version in force on the event date; only regulations are searched. Two hits are reported: `strict` (the expected version) and `any_version` (any version of the same `(code, ref)`) | Retrieval of the applied rule (recall@k, MRR). The difference between the two hits is what the version filter can gain. A regression signal, not a claim of quality: `Fact` often names the infringement in words, so absolute recall is optimistic |
+| Precedent set (weak labels) | For each decision, the other decisions that cite the same article and received the same penalty type are marked relevant, before or after it; the source decision is excluded, decisions with no precedent are left out, and only decisions are searched | Precedent retrieval (nDCG@k first, and recall@k divided by `min(k, relevant)`) without hand labels |
 | Curated set | Questions written by hand, with expected sources and a reference answer | End-to-end answer quality |
 | Aggregate set | Questions with an exact answer computed by SQL on the views | Exact match on numbers |
 | Multi-hop set | Questions written by hand that need two or more tools in sequence, with the expected sources of every hop | Whether the agent reaches every hop and cites it |
@@ -202,7 +204,7 @@ The evaluation is the centre of the project, and every result is reported per qu
 
 **Metrics**
 
-- Retrieval: recall@k, MRR, nDCG@k, with and without the reranker.
+- Retrieval: recall@k (also divided by `min(k, relevant)`), MRR, nDCG@k and recall within 2,000 tokens of retrieved text, averaged per question and per cited article, with 95 % confidence intervals; with and without the reranker.
 - Answer: faithfulness (every claim supported by the cited context), answer correctness against the reference, citation precision, refusal precision and recall.
 - Agent: steps per question, correct tool choice (against the expected tools of the curated and multi-hop sets), hop coverage on the multi-hop set, and the share of runs that end by hitting a limit instead of by sufficient evidence.
 - Operation: latency p50/p95, tokens and cost per question.
@@ -211,8 +213,8 @@ The evaluation is the centre of the project, and every result is reported per qu
 
 **Systems compared on the same sets**
 
-1. Long-context: no retrieval. For rule questions, the full regulation issue in force goes in the prompt; for decision questions (`aggregate`, `precedent`, `decision_lookup`), the decisions of the season in question go in the prompt (about 410 per season, expected to fit a long context; to measure). Types that need several seasons are reported as not applicable.
-2. Naive RAG: fixed-size chunks, vector search only.
+1. Long-context: no retrieval. For rule questions, the full regulation issue in force goes in the prompt; for decision questions (`aggregate`, `precedent`, `decision_lookup`), the decisions of the season in question go in the prompt. Types that need several seasons are reported as not applicable. On the automatic sets it returns a ranked list of sources and runs on 50 questions per set, from three 2026 issues of Section B and, for precedents, only the decisions of 2026, to keep its cost low; naive RAG is also measured on the same questions.
+2. Naive RAG: fixed-size chunks (the best `fixed` of the chunking comparison), vector search only.
 3. Hybrid RAG: structure-aware chunks, hybrid search, reranker, version filter.
 4. Agentic: hybrid RAG inside the agent loop with all the tools.
 
@@ -291,7 +293,7 @@ DECISIONS.md
 | Bot protection (fia.com is behind Cloudflare) | Low request rate, runs started by hand, cache by hash. A block stops ingestion of new events but not the project |
 | Older documents with another template or numbering | Step 1 checks them first; parser per document kind and season, with a report of unparsed documents |
 | Regulation PDFs with tables, footnotes and change marks (`pypdf` also returns struck-out, repealed text) | Drop struck-out text and normalise ligatures before hashing; parse by heading; tables kept as text blocks; automatic checks on every issue (order, gaps, leftover headers) and a manual check of about 100 articles |
-| Leakage in the golden set (the question names the article) | Article references are removed from `Fact` and `Reason`, a test asserts no `Article` token remains, and only the articles index is searched |
+| Leakage in the golden set (the question names the article) | Article references are removed from `Fact` and `Reason`, a test asserts no `Article` token remains, and only regulations are searched |
 | Judge that does not agree with a human | Calibration set; metrics with low agreement are not reported |
 | Answers that sound authoritative on fairness | Answer contract: similar cases and differences, never a verdict; tested in the unanswerable set |
 | Cost of the long-context baseline | Run it on the evaluation sets only, never in serving |
