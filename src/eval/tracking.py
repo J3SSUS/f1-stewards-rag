@@ -46,6 +46,7 @@ class Record:
     latencies_ms: Sequence[float] = ()  # one per question
     tokens: Mapping[str, int] | None = None  # by kind, such as input and output
     usd: float | None = None
+    extra: Mapping[str, float] | None = None  # metrics of the whole run, by name
 
 
 def git_state() -> tuple[str, bool]:
@@ -91,7 +92,7 @@ def metrics(record: Record) -> dict[str, float]:
         found[f"tokens_{kind}"] = count
     if record.usd is not None:
         found["cost_usd"] = record.usd
-    return found
+    return found | dict(record.extra or {})
 
 
 def _named(summary: Summary) -> dict[str, float]:

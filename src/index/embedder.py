@@ -12,9 +12,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import batched
 
-from src.index.chunker import Chunk
 from src.index.config import EmbeddingConfig
-from src.index.store import StoredChunk, write_vectors
+from src.index.store import AnyChunk, StoredChunk, write_vectors
 
 # Usual for English. Only for the estimate: the API returns the real count
 CHARS_PER_TOKEN = 4
@@ -38,12 +37,12 @@ def new_client(api_key: str, **options):
     return OpenAI(api_key=api_key, max_retries=MAX_RETRIES, timeout=TIMEOUT, **options)
 
 
-def embedded_text(chunk: Chunk) -> str:
+def embedded_text(chunk: AnyChunk) -> str:
     """A `fixed` chunk has no header."""
     return f"{chunk.context_header}\n{chunk.text}" if chunk.context_header else chunk.text
 
 
-def estimate_tokens(chunks: list[Chunk]) -> int:
+def estimate_tokens(chunks: list[AnyChunk]) -> int:
     return round(sum(len(embedded_text(chunk)) for chunk in chunks) / CHARS_PER_TOKEN)
 
 

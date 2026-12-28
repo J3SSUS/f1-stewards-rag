@@ -153,6 +153,12 @@ def _check_in_force(decision: CitedDecision, citation: Citation) -> None:
         )
 
 
+def read_versions(conn) -> dict[int, Version]:
+    """Every article version by its `article_id`, without the text."""
+    rows = conn.execute("select article_id, code, ref, in_force_from from v_articles")
+    return {article_id: Version(*values) for article_id, *values in rows}
+
+
 def read_golden(conn) -> list[GoldenQuestion]:
     decisions = conn.execute("select decision_id, event_date, fact, reason from v_decisions")
     citations = conn.execute(

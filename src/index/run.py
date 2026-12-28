@@ -1,12 +1,13 @@
-"""Index commands (spec 04).
+"""Index commands (specs 04 and 05).
 
     uv run python -m src.index.run build [--yes] [--limit 100]
     uv run python -m src.index.run search "unsafe release" [--by text] [--limit 5]
     uv run python -m src.index.run sizes
 
-`build` computes the chunks of every article version and decision and compares them with the
-stored ones. Without `--yes` it prints what would change, with the estimated tokens and cost,
-writes nothing (the session is read-only) and calls no API.
+`build` computes the chunks of every article version and decision, both the ones of `structure`
+and the `fixed` ones of the baselines, and compares them with the stored ones. Without `--yes` it
+prints what would change, with the estimated tokens and cost, writes nothing (the session is
+read-only) and calls no API.
 
 With `--yes` it writes the differences and embeds every chunk without a vector for the active
 model, and saves a report in `data/reports/index-<date and time>.json`, also when it fails.
@@ -29,9 +30,10 @@ from pathlib import Path
 
 from src.common.config import ROOT, Settings
 from src.index import search, sizes, store
-from src.index.chunker import Chunk, build_chunks
+from src.index.chunker import build_chunks
 from src.index.config import IndexConfig, load_index_config
 from src.index.embedder import Usage, cost, embed, embed_chunks, estimate_tokens, new_client
+from src.index.fixed import build_fixed
 from src.index.headers import cut_at_word
 from src.ingestion.run import check_url, connect
 
@@ -44,13 +46,17 @@ PROGRESS = 10  # batches between two lines of progress
 @dataclass
 class Plan:
     changes: store.Changes
-    to_embed: list[Chunk]  # new, changed, or stored without a vector for the active model
-    oversized: list[Chunk]
+    to_embed: list[store.AnyChunk]  # new, changed, or stored without a vector for the active model
+    oversized: list[store.AnyChunk]
 
 
 def make_plan(conn, config: IndexConfig) -> Plan:
-    chunks = build_chunks(store.read_articles(conn), store.read_decisions(conn), config)
-    changes = store.compare(chunks, store.read_chunks(conn))
+    articles, decisions = store.read_articles(conn), store.read_decisions(conn)
+    chunks = build_chunks(articles, decisions, config)
+    fixed = store.in_stored_order(
+        build_fixed(store.read_issues(conn, articles), decisions, config.fixed)
+    )
+    changes = store.compare([*chunks, *fixed], [*store.read_chunks(conn), *store.read_fixed(conn)])
     pending = store.without_vector(conn, config.embedding.model)
     return Plan(
         changes=changes,
@@ -139,8 +145,12 @@ def build(
     return report
 
 
-def label(chunk: Chunk) -> str:
-    """The first two lines of the header: source and reference, or event and penalty."""
+def label(chunk: store.AnyChunk) -> str:
+    """The first two lines of the header: source and reference, or event and penalty. A `fixed`
+    chunk has no header: its source and number."""
+    if store.chunking_of(chunk) == store.FIXED:
+        source = f"issue {chunk.issue_id}" if chunk.issue_id else f"decision {chunk.decision_id}"
+        return f"fixed | {source} | part {chunk.chunk_index}"
     name = " | ".join(chunk.context_header.split("\n")[:2])
     return f"{name} | part {chunk.chunk_index}" if chunk.chunk_index else name
 
@@ -153,10 +163,11 @@ def print_plan(plan: Plan, config: IndexConfig) -> None:
         ("to delete", [row.chunk for row in changes.deleted]),
         ("unchanged", [row.chunk for row in changes.unchanged]),
     ):
+        fixed = sum(store.chunking_of(chunk) == store.FIXED for chunk in chunks)
         articles = sum(chunk.article_id is not None for chunk in chunks)
         print(
             f"{name}: {len(chunks):,} ({articles:,} of articles, "
-            f"{len(chunks) - articles:,} of decisions)"
+            f"{len(chunks) - articles - fixed:,} of decisions, {fixed:,} fixed)"
         )
         if name != "unchanged":
             _print_names(chunks)
@@ -170,7 +181,7 @@ def print_plan(plan: Plan, config: IndexConfig) -> None:
     )
 
 
-def _print_names(chunks: list[Chunk]) -> None:
+def _print_names(chunks: list[store.AnyChunk]) -> None:
     for chunk in chunks[:LISTED]:
         print(f"  - {label(chunk)}")
     if len(chunks) > LISTED:

@@ -13,6 +13,7 @@ import re
 from bisect import bisect_right
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from typing import ClassVar
 
 from src.common import refs
 from src.index.chunker import decision_text
@@ -34,7 +35,11 @@ class Issue:
 
 @dataclass(frozen=True)
 class FixedChunk:
-    """It has exactly one of `issue_id` and `decision_id`."""
+    """It has exactly one of `issue_id` and `decision_id`. The two class attributes let the index
+    treat it like a `structure` chunk, which has them as fields."""
+
+    article_id: ClassVar[None] = None
+    context_header: ClassVar[str] = ""
 
     issue_id: int | None
     decision_id: int | None

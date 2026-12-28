@@ -2,7 +2,7 @@
 
 How the data of the project is stored, why the tables have this shape and who can read or write each one. The exact definition is in [`supabase/migrations`](../supabase/migrations); this document explains it.
 
-The schema is applied to Supabase. The ingestion (E3 and E4) has filled the documents, decisions and regulations; the index build (E5) has filled `chunks` and `chunk_embeddings`. Migration `0009`, with the fixed-size chunks of the baselines, is part of spec 05 and is not applied yet.
+The schema is applied to Supabase. The ingestion (E3 and E4) has filled the documents, decisions and regulations; the index build (E5) has filled `chunks` and `chunk_embeddings`.
 
 ![Database schema](../diagrams/database-schema.svg)
 

@@ -2,6 +2,7 @@
 
     uv run python -m src.eval.run sets
     uv run python -m src.eval.run chunking [--yes]
+    uv run python -m src.eval.run naive [--yes]
 
 `sets` builds the golden and precedent sets from the database and writes their ids and expected
 answers in `eval/`. It calls no paid API and does not write in the database. With the same data it
@@ -13,23 +14,27 @@ machine. It prints what is left to embed and its estimated cost, and calls the p
 is missing. With nothing to embed it measures without `--yes`. Each variant and set is a run of the
 experiment `f1-rag-baselines` in MLflow, which has to be running.
 
+`naive` measures the naive RAG retriever on the tuning questions, over the `fixed` chunks stored in
+Supabase, with exact search. It also reports how many of the nearest chunks the vector index finds.
+It needs `--yes` only if the vector of some question is missing.
+
 They connect with `DATABASE_URL`, in read-only mode: the regulation issues are not visible to
-`rag_reader`.
+`rag_reader`. The retriever of `naive` connects as `rag_reader`.
 """
 
 import argparse
 import json
 import sys
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from src.common.config import Settings
-from src.eval import chunking, sets, tracking
+from src.eval import chunking, naive, sets, tracking
 from src.eval.config import EvalConfig, load_eval_config
 from src.eval.evaluate import Scored, by_season, score_golden, score_precedents, show, summarise
-from src.eval.golden import Version
+from src.eval.golden import Version, read_versions
 from src.eval.split import HELD_OUT, TUNING, split_of
 from src.eval.vectors import VectorFile, embed_missing, estimate_tokens
 from src.index import store
@@ -38,8 +43,12 @@ from src.index.embedder import Usage, cost, new_client
 from src.ingestion.run import check_url, connect
 
 GOLDEN, PRECEDENTS = "golden", "precedents"
+NAIVE = "naive_rag"
 EXACT = "exact_vector_search"  # the system of the comparison: only the chunks change
 RESULTS = "chunking.json"
+SOURCES = {GOLDEN: "regulations", PRECEDENTS: "decisions"}
+# Results asked for. Decisions are short: up to 73 were needed to fill 2,000 tokens
+DEPTH = {GOLDEN: 20, PRECEDENTS: 80}
 
 
 def read_sets(conn, config: EvalConfig) -> sets.EvalSets:
@@ -78,19 +87,27 @@ def read_material(conn, config: EvalConfig, index: IndexConfig) -> Material:
     built = read_sets(conn, config)
     sets.check(sets.render(built, config.held_out_from))
     articles, decisions = store.read_articles(conn), store.read_decisions(conn)
-    issues = store.read_issues(conn)
-
-    def tuning(questions: Iterable) -> list:
-        return [q for q in questions if split_of(q.event_date, config.held_out_from) == TUNING]
+    issues = store.read_issues(conn, articles)
 
     return Material(
-        {GOLDEN: tuning(built.golden), PRECEDENTS: tuning(built.precedents)},
+        tuning(built, config),
         {a.article_id: Version(a.code, a.ref, a.in_force_from) for a in articles},
         {
             name: chunking.build_variant(name, issues, articles, decisions, index)
             for name in chunking.VARIANTS
         },
     )
+
+
+def tuning(built: sets.EvalSets, config: EvalConfig) -> dict[str, list]:
+    return {
+        name: [q for q in own if split_of(q.event_date, config.held_out_from) == TUNING]
+        for name, own in ((GOLDEN, built.golden), (PRECEDENTS, built.precedents))
+    }
+
+
+def query_texts(questions: Mapping[str, Sequence]) -> list[str]:
+    return [question.text for own in questions.values() for question in own]
 
 
 def run_chunking(
@@ -105,11 +122,32 @@ def run_chunking(
     """`client_factory` is called only when there is something to embed and `yes` is set. `log`
     gets one record per variant and set."""
     texts = {name: [chunk.text for chunk in own] for name, own in material.variants.items()}
-    texts["queries"] = [q.text for questions in material.questions.values() for q in questions]
+    texts["queries"] = query_texts(material.questions)
     files = {name: VectorFile(directory / name, index.embedding) for name in texts}
     for name, chunks in material.variants.items():
         chunking.write_chunks(chunks, directory / name)
 
+    if not ensure_vectors(files, texts, index, client_factory, yes):
+        return 0
+
+    results = {name: measure(name, material, files, config) for name in material.variants}
+    print_results(results, material.questions, config)
+    print(f"\nbest fixed by {choosing_metric(config)}: {best_fixed(results, config)}")
+    path = write_results(results, material, config, index, directory)
+    print(f"\nresults: {path}")
+    log(records(results, index))
+    return 0
+
+
+def ensure_vectors(
+    files: Mapping[str, VectorFile],
+    texts: Mapping[str, list[str]],
+    index: IndexConfig,
+    client_factory,
+    yes: bool,
+) -> bool:
+    """Print what is left to embed and its cost, and embed it with `yes`. False if some vector is
+    still missing."""
     price = index.embedding.usd_per_million_tokens
     total = 0
     for name, own in texts.items():
@@ -123,16 +161,10 @@ def run_chunking(
     print(f"total: about {total:,} tokens, {cost(total, price):.4f} USD")
     if total and not yes:
         print("Nothing was embedded. Use --yes to call the paid API")
-        return 0
+        return False
     if total:
         _embed(files, texts, client_factory(), price)
-
-    results = {name: measure(name, material, files, config) for name in material.variants}
-    print_results(results, material, config)
-    path = write_results(results, material, config, index, directory)
-    print(f"\nresults: {path}")
-    log(records(results, index))
-    return 0
+    return True
 
 
 def records(
@@ -209,7 +241,9 @@ def best_fixed(results: Mapping[str, Mapping[str, Sequence[Scored]]], config: Ev
 
 
 def print_results(
-    results: Mapping[str, Mapping[str, Sequence[Scored]]], material: Material, config: EvalConfig
+    results: Mapping[str, Mapping[str, Sequence[Scored]]],
+    questions: Mapping[str, Sequence],
+    config: EvalConfig,
 ) -> None:
     k = config.main_k
     main = {
@@ -228,7 +262,7 @@ def print_results(
         ],
     }
     for set_name, metrics in main.items():
-        print(f"\n{set_name}, {len(material.questions[set_name]):,} tuning questions")
+        print(f"\n{set_name}, {len(questions[set_name]):,} tuning questions")
         for metric in metrics:
             print(f"  {metric}")
             for name, rows in results.items():
@@ -242,7 +276,67 @@ def print_results(
         seasons = by_season(rows[PRECEDENTS]).items()
         values = "  ".join(f"{s}: {v.per_question[f'ndcg_at_{k}'].value:.3f}" for s, v in seasons)
         print(f"    {name:<20} {values}")
-    print(f"\nbest fixed by {choosing_metric(config)}: {best_fixed(results, config)}")
+
+
+def run_naive(
+    questions: Mapping[str, Sequence],
+    versions: Mapping[int, Version],
+    config: EvalConfig,
+    index: IndexConfig,
+    connect_reader: Callable[[], object],
+    client_factory,
+    yes: bool,
+    directory: Path = chunking.DATA_DIR,
+    log: Callable[[list[tracking.Record]], object] = lambda records: None,
+) -> int:
+    """`connect_reader` opens a connection of `rag_reader`."""
+    texts = {"queries": query_texts(questions)}
+    files = {"queries": VectorFile(directory / "queries", index.embedding)}
+    if not ensure_vectors(files, texts, index, client_factory, yes):
+        return 0
+    unique = list(dict.fromkeys(texts["queries"]))
+    vectors = dict(zip(unique, files["queries"].matrix(unique), strict=True))
+    rag = naive.NaiveRag(connect_reader, index.embedding, vectors)
+
+    agreement = {}
+    for name, own in questions.items():
+        checked = [question.text for question in own[: naive.CHECKED]]
+        agreement[name] = rag.index_agreement(checked, SOURCES[name])
+        print(
+            f"{name}: the index finds {agreement[name]:.1%} of the {naive.FIRST} nearest chunks, "
+            f"{len(checked)} questions",
+            flush=True,
+        )
+
+    rows, found = {}, []
+    for name, own in questions.items():
+        rankings, latencies = rag.rankings([q.text for q in own], SOURCES[name], DEPTH[name])
+        rows[name] = [
+            score_golden(question, ranking, versions, config)
+            if name == GOLDEN
+            else score_precedents(question, ranking, config)
+            for question, ranking in zip(own, rankings, strict=True)
+        ]
+        setup = tracking.Setup(
+            system=NAIVE,
+            set_name=name,
+            split=TUNING,
+            chunking=store.FIXED,
+            chunk_chars=index.fixed.chars,
+            chunk_overlap=index.fixed.overlap,
+            embedding_model=index.embedding.model,
+        )
+        extra = {"index_agreement_with_exact_search": agreement[name]}
+        found.append(tracking.Record(setup, rows[name], latencies, extra=extra))
+        print(
+            f"{name}: search in {tracking.percentile(latencies, 0.5):.0f} ms (p50) and "
+            f"{tracking.percentile(latencies, 0.95):.0f} ms (p95), {len(latencies)} questions "
+            "one at a time",
+            flush=True,
+        )
+    print_results({NAIVE: rows}, questions, config)
+    log(found)
+    return 0
 
 
 def write_results(
@@ -284,7 +378,9 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("sets")
     chunking_command = commands.add_parser("chunking")
-    chunking_command.add_argument("--yes", action="store_true", help="call the paid API")
+    naive_command = commands.add_parser("naive")
+    for command in (chunking_command, naive_command):
+        command.add_argument("--yes", action="store_true", help="call the paid API")
     args = parser.parse_args(argv)
 
     config = load_eval_config()
@@ -292,6 +388,8 @@ def main(argv: list[str] | None = None) -> int:
     settings.require("database_url")
     url = settings.database_url.get_secret_value()
     check_url(url, settings)
+    if args.command == "naive":
+        settings.require("rag_reader_database_url")
     if args.command != "sets":
         tracking.check_server(settings.mlflow_tracking_uri)
     with connect(url) as conn:
@@ -299,7 +397,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "sets":
             return run_sets(conn, config)
         index = load_index_config()
-        material = read_material(conn, config, index)
+        if args.command == "chunking":
+            material = read_material(conn, config, index)
+        else:
+            built = read_sets(conn, config)
+            sets.check(sets.render(built, config.held_out_from))
+            questions, versions = tuning(built, config), read_versions(conn)
 
     def client():
         settings.require("openai_api_key")
@@ -309,7 +412,12 @@ def main(argv: list[str] | None = None) -> int:
         ids = tracking.log(records, settings.mlflow_tracking_uri)
         print(f"MLflow: {len(ids)} runs in {tracking.EXPERIMENT}, {settings.mlflow_tracking_uri}")
 
-    return run_chunking(material, config, index, client, args.yes, log=log)
+    if args.command == "chunking":
+        return run_chunking(material, config, index, client, args.yes, log=log)
+    reader_url = settings.rag_reader_database_url.get_secret_value()
+    return run_naive(
+        questions, versions, config, index, lambda: connect(reader_url), client, args.yes, log=log
+    )
 
 
 if __name__ == "__main__":
